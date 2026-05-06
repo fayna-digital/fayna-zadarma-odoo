@@ -1,4 +1,4 @@
-# Odoo 17 Zadarma Telephony — Auto-Log, Recording, Click-to-Call, SMS
+# Odoo 17 Zadarma Телефонія — Автологування, Запис, Click-to-Call, SMS
 
 ![Odoo Version](https://img.shields.io/badge/Odoo-17.0%20Community-purple)
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
@@ -6,51 +6,51 @@
 ![License](https://img.shields.io/badge/License-LGPL--3-green.svg)
 ![Status](https://img.shields.io/badge/Status-Production-brightgreen)
 
-**Developed by [Fayna Digital](https://www.fayna.agency) for CampScout**
-**Author: Volodymyr Shevchenko**
+**Розроблено [Fayna Digital](https://www.fayna.agency) для CampScout**
+**Автор: Volodymyr Shevchenko**
 
 ---
 
-Cloud PBX **Zadarma** integration for Odoo 17 CRM. Every inbound and outbound call is auto-logged, linked to `res.partner` and `crm.lead`, with full MP3 recording attached to chatter. Supports click-to-call from partner card, SMS through Zadarma API, and auto-lead creation on missed calls from unknown numbers.
+Інтеграція хмарної АТС **Zadarma** з Odoo 17 CRM. Кожен вхідний та вихідний дзвінок автоматично фіксується і прив'язується до `res.partner` та `crm.lead`, з повним MP3-записом, прикріпленим до чатера. Підтримує click-to-call з картки партнера, SMS через API Zadarma та автостворення лідів при пропущених дзвінках з невідомих номерів.
 
-Reference deployment: [CampScout](https://campscout.eu).
-
----
-
-## Features
-
-- **Auto-log calls** — Zadarma webhook → `zadarma.call` records (`NOTIFY_START`, `NOTIFY_ANSWER`, `NOTIFY_END`, `NOTIFY_RECORD`)
-- **Call recording** — MP3 auto-downloaded, attached to chatter of partner/lead
-- **Click-to-call** — button on `res.partner` form → Zadarma API initiates call on manager's extension
-- **Auto-lead** — unknown caller → new `crm.lead` with UTM=phone, assigned to manager by extension
-- **SMS through Zadarma** — `zadarma.sms.message` model + bulk send wizard
-- **Manager detection** — extension → `res.users` mapping, auto-attribution
-- **Bulk historical import** — Zadarma Statistics API chunk-based import with progress and resume
-- **SMS analytics** — delivery rate, status breakdown per partner
-- **Call disposition tracking** — answered / busy / no_answer / failed
+Еталонне розгортання: [CampScout](https://campscout.eu).
 
 ---
 
-## Architecture
+## Можливості
+
+- **Автологування дзвінків** — webhook Zadarma → записи `zadarma.call` (`NOTIFY_START`, `NOTIFY_ANSWER`, `NOTIFY_END`, `NOTIFY_RECORD`)
+- **Запис розмов** — MP3 автозавантажується і прикріплюється до чатера партнера/ліда
+- **Click-to-call** — кнопка у формі `res.partner` → Zadarma API ініціює дзвінок на внутрішній номер менеджера
+- **Автолід** — невідомий абонент → новий `crm.lead` з UTM=phone, призначений менеджеру за внутрішнім номером
+- **SMS через Zadarma** — модель `zadarma.sms.message` + майстер масової відправки
+- **Визначення менеджера** — внутрішній номер → відповідність `res.users`, автоатрибуція
+- **Масовий імпорт** — чанк-імпорт через Statistics API Zadarma з прогресом та можливістю відновлення
+- **Аналітика SMS** — відсоток доставки, розбивка статусів по партнеру
+- **Відстеження результату дзвінка** — answered / busy / no_answer / failed
+
+---
+
+## Архітектура
 
 ```
 zadarma-odoo/
 ├── models/
-│   ├── zadarma_call.py                # Main call model (one record per call)
-│   ├── zadarma_import.py              # TransientModel wizard for bulk historical import
-│   ├── res_company.py                 # Company fields: Zadarma credentials
-│   ├── res_users.py                   # User extension mapping
-│   ├── res_partner.py                 # Phone-normalized matching
-│   └── partner_lead_ext.py            # Auto-lead creation from missed calls
+│   ├── zadarma_call.py                # Основна модель дзвінка (один запис на дзвінок)
+│   ├── zadarma_import.py              # TransientModel майстер масового імпорту
+│   ├── res_company.py                 # Поля компанії: облікові дані Zadarma
+│   ├── res_users.py                   # Відповідність внутрішніх номерів користувачам
+│   ├── res_partner.py                 # Нормалізований пошук за телефоном
+│   └── partner_lead_ext.py            # Автостворення ліда з пропущених дзвінків
 ├── controllers/
-│   └── main.py                        # /zadarma/webhook endpoint
+│   └── main.py                        # Endpoint /zadarma/webhook
 ├── views/
-│   ├── zadarma_views.xml              # Call tree/form, action button
-│   ├── sms_stats_views.xml            # SMS analytics
-│   ├── res_company_views.xml          # Credentials config
-│   ├── res_users_views.xml            # Extension mapping
-│   ├── partner_lead_views.xml         # Partner + lead extensions
-│   └── zadarma_import_views.xml       # Import wizard
+│   ├── zadarma_views.xml              # Список/форма дзвінків, кнопка дії
+│   ├── sms_stats_views.xml            # Аналітика SMS
+│   ├── res_company_views.xml          # Налаштування облікових даних
+│   ├── res_users_views.xml            # Налаштування внутрішніх номерів
+│   ├── partner_lead_views.xml         # Розширення партнера + ліда
+│   └── zadarma_import_views.xml       # Майстер імпорту
 ├── security/
 │   ├── zadarma_security.xml
 │   └── ir.model.access.csv
@@ -63,41 +63,41 @@ zadarma-odoo/
 
 ---
 
-## Tech Stack
+## Технологічний стек
 
-| Component | Technology |
+| Компонент | Технологія |
 |-----------|-----------|
-| ERP Framework | Odoo 17.0 Community |
-| Core deps | `base`, `crm`, `mail`, `sms` |
-| PBX | Zadarma cloud (SIP + webhooks) |
-| API version | Zadarma API v1 |
-| Signature | HMAC-SHA1 |
-| Recording format | MP3 (stored as `ir.attachment` permanent) |
-| Auto-attribution | Extension → `res.users.zadarma_extension` |
-| Module version | 17.0.1.6.0 |
-| License | LGPL-3 |
+| ERP-фреймворк | Odoo 17.0 Community |
+| Основні залежності | `base`, `crm`, `mail`, `sms` |
+| АТС | Zadarma cloud (SIP + webhooks) |
+| Версія API | Zadarma API v1 |
+| Підпис | HMAC-SHA1 |
+| Формат запису | MP3 (зберігається як `ir.attachment` постійно) |
+| Автоатрибуція | Внутрішній номер → `res.users.zadarma_extension` |
+| Версія модуля | 17.0.1.6.0 |
+| Ліцензія | LGPL-3 |
 
 ---
 
-## Installation
+## Встановлення
 
-### 1. Clone into custom-addons
+### 1. Клонування в custom-addons
 
 ```bash
 cd /opt/<client>/custom-addons
 git clone https://github.com/VladSh77/zadarma-odoo.git zadarma_odoo
 ```
 
-### 2. Install module
+### 2. Встановлення модуля
 
 ```bash
 docker exec <client>_web odoo -c /etc/odoo/odoo.conf -d <db> \
     -i zadarma_odoo --stop-after-init --no-http
 ```
 
-Or UI: **Apps → Update Apps List → search `Zadarma` → Install**.
+Або через UI: **Застосунки → Оновити список застосунків → пошук `Zadarma` → Встановити**.
 
-### 3. Restart Odoo
+### 3. Перезапуск Odoo
 
 ```bash
 docker restart <client>_web
@@ -105,222 +105,221 @@ docker restart <client>_web
 
 ---
 
-## Configuration
+## Налаштування
 
-### Step 1 — Generate Zadarma API credentials
+### Крок 1 — Генерація облікових даних Zadarma API
 
-1. Log in to [my.zadarma.com](https://my.zadarma.com) → **Settings → API**
-2. Generate **API Key** and **API Secret**
-3. Copy both
+1. Увійдіть на [my.zadarma.com](https://my.zadarma.com) → **Налаштування → API**
+2. Згенеруйте **API Key** та **API Secret**
+3. Скопіюйте обидва
 
-### Step 2 — Configure in Odoo
+### Крок 2 — Налаштування в Odoo
 
-**Settings → Users & Companies → Companies → [active company] → tab «Zadarma»**:
+**Налаштування → Користувачі й компанії → Компанії → [активна компанія] → вкладка «Zadarma»**:
 
-| Field | Value |
+| Поле | Значення |
 |-------|-------|
-| Zadarma User Key | paste API Key |
-| Zadarma User Secret | paste API Secret |
-| Zadarma Webhook Secret | generated random string (e.g. `openssl rand -hex 32`) |
+| Zadarma User Key | вставте API Key |
+| Zadarma User Secret | вставте API Secret |
+| Zadarma Webhook Secret | випадково згенерований рядок (наприклад `openssl rand -hex 32`) |
 
-### Step 3 — Assign extensions to users
+### Крок 3 — Призначення внутрішніх номерів користувачам
 
-For each manager:
+Для кожного менеджера:
 
-1. **Settings → Users → [user] → tab «Zadarma»**
-2. **Zadarma Extension** = internal number (e.g. `100`, `101`)
-3. Must match extension configured in Zadarma PBX for that manager
+1. **Налаштування → Користувачі → [користувач] → вкладка «Zadarma»**
+2. **Внутрішній номер Zadarma** = внутрішній номер (наприклад `100`, `101`)
+3. Повинен збігатися з внутрішнім номером, налаштованим у Zadarma АТС для цього менеджера
 
-### Step 4 — Register webhook in Zadarma
+### Крок 4 — Реєстрація webhook у Zadarma
 
-[my.zadarma.com](https://my.zadarma.com) → **Integrations → CRM / External systems → Webhooks**:
+[my.zadarma.com](https://my.zadarma.com) → **Інтеграції → CRM / Зовнішні системи → Webhooks**:
 
 - URL: `https://<your-odoo>.com/zadarma/webhook`
-- Events: enable `NOTIFY_START`, `NOTIFY_ANSWER`, `NOTIFY_END`, `NOTIFY_RECORD`
-- Secret: paste same webhook secret from Odoo config
+- Події: увімкніть `NOTIFY_START`, `NOTIFY_ANSWER`, `NOTIFY_END`, `NOTIFY_RECORD`
+- Secret: вставте той самий webhook secret з налаштувань Odoo
 
 ---
 
-## Usage
+## Використання
 
-### Inbound call
+### Вхідний дзвінок
 
-1. Customer calls your Zadarma number
-2. Zadarma PBX routes → picks manager extension
-3. Webhook `/zadarma/webhook` receives sequence of events:
-   - `NOTIFY_START` → `zadarma.call` created, partner identified or lead auto-created
-   - `NOTIFY_ANSWER` → manager attributed by extension
-   - `NOTIFY_END` → duration, disposition recorded
-   - `NOTIFY_RECORD` → MP3 fetched, attached to chatter
-4. Chatter message appears on partner/lead with call details + audio player
+1. Клієнт дзвонить на ваш номер Zadarma
+2. Zadarma АТС маршрутизує → вибирає внутрішній номер менеджера
+3. Webhook `/zadarma/webhook` отримує послідовність подій:
+   - `NOTIFY_START` → створюється `zadarma.call`, ідентифікується партнер або автоматично створюється лід
+   - `NOTIFY_ANSWER` → менеджер атрибутується за внутрішнім номером
+   - `NOTIFY_END` → записується тривалість, результат
+   - `NOTIFY_RECORD` → завантажується MP3, прикріплюється до чатера
+4. У чатері партнера/ліда з'являється повідомлення з деталями дзвінка + аудіоплеєром
 
 ### Click-to-call
 
-1. Open partner (`res.partner`) form
-2. Click **Call** button (phone icon next to number)
-3. Zadarma API initiates call:
-   - Rings manager's extension first
-   - On answer → connects to partner's PSTN
-4. Standard webhook chain follows (just with `direction='out'`)
+1. Відкрийте форму партнера (`res.partner`)
+2. Натисніть кнопку **Дзвінок** (значок телефону поруч з номером)
+3. Zadarma API ініціює дзвінок:
+   - Спочатку дзвонить на внутрішній номер менеджера
+   - При відповіді → з'єднує з PSTN партнера
+4. Слідує стандартний webhook-ланцюжок (тільки з `direction='out'`)
 
 ### SMS
 
 ```python
-# From Odoo shell or flow code
+# З Odoo shell або flow-коду
 env['zadarma.sms.message'].create({
     'partner_id': partner.id,
     'phone': partner.phone,
-    'body': 'Your appointment confirmed for tomorrow 14:00',
+    'body': 'Ваше бронювання підтверджено на завтра о 14:00',
 }).send()
 ```
 
-### Bulk historical import
+### Масовий імпорт дзвінків
 
-**Menu → Zadarma → Import Calls**:
+**Меню → Zadarma → Імпорт дзвінків**:
 
-1. Set date range (from / to)
-2. Click **Run** — uses Zadarma Statistics API, chunk size 50
-3. Progress bar updates; can pause/resume
-4. 10-30 minutes for thousands of calls
+1. Вкажіть діапазон дат (від / до)
+2. Натисніть **Запустити** — використовує Statistics API Zadarma, розмір чанку 50
+3. Прогрес-бар оновлюється; можна зупинити і продовжити
+4. Для тисяч дзвінків — 10-30 хвилин
 
 ---
 
-## Webhook Flow (technical)
+## Webhook Flow (технічно)
 
 ```
-1. Customer dials +48 XXX XXX XXX (your Zadarma number)
-2. Zadarma PBX routes call
-3. POST https://<odoo>/zadarma/webhook (with HMAC-SHA1 signature)
-4. Controller verify_signature() → reject if bad
-5. Dispatch by event_type:
+1. Клієнт дзвонить на +48 XXX XXX XXX (ваш номер Zadarma)
+2. Zadarma АТС маршрутизує дзвінок
+3. POST https://<odoo>/zadarma/webhook (з підписом HMAC-SHA1)
+4. Controller verify_signature() → відхиляє при невірному підписі
+5. Диспетчеризація за типом події:
    ├── NOTIFY_START:
-   │   ├── Create zadarma.call (status='ringing')
-   │   ├── Normalize phone → search res.partner
-   │   ├── If no partner:
-   │   │   └── Create crm.lead (UTM=phone, assigned by extension)
+   │   ├── Створення zadarma.call (status='ringing')
+   │   ├── Нормалізація телефону → пошук res.partner
+   │   ├── Якщо партнера немає:
+   │   │   └── Створення crm.lead (UTM=phone, призначається за внутрішнім номером)
    │
    ├── NOTIFY_ANSWER:
-   │   └── Update call (status='answered', user_id from extension)
+   │   └── Оновлення дзвінка (status='answered', user_id з внутрішнього номера)
    │
    ├── NOTIFY_END:
-   │   ├── Update call (ended_at, duration_sec, disposition)
-   │   └── Post chatter message on partner / lead
+   │   ├── Оновлення дзвінка (ended_at, duration_sec, disposition)
+   │   └── Публікація чатер-повідомлення на партнері / ліді
    │
    └── NOTIFY_RECORD:
-       ├── Fetch recording_url from Zadarma API
-       ├── Download MP3 bytes
-       ├── Create ir.attachment (public=False, permanent)
-       └── Link to call.recording_attachment_id
-       └── Post chatter: "Recording available"
-6. Return 200 OK
+       ├── Отримання recording_url з Zadarma API
+       ├── Завантаження байтів MP3
+       ├── Створення ir.attachment (public=False, permanent)
+       └── Прив'язка до call.recording_attachment_id
+       └── Чатер: "Запис доступний"
+6. Повернення 200 OK
 ```
 
 ---
 
-## Click-to-Call Flow (technical)
+## Click-to-Call Flow (технічно)
 
 ```
-1. User clicks Call button on res.partner form
+1. Користувач натискає кнопку Дзвінок у формі res.partner
 2. Frontend action → zadarma.call.make_call(partner_id)
 3. Backend:
-   a. Resolve caller: env.user.zadarma_extension
-   b. Resolve callee: partner.phone (normalized E.164)
-   c. Call ZadarmaAPI.click_to_call(sip_from, sip_to)
+   a. Визначення абонента: env.user.zadarma_extension
+   b. Визначення одержувача: partner.phone (нормалізований E.164)
+   c. Виклик ZadarmaAPI.click_to_call(sip_from, sip_to)
 4. Zadarma API:
-   a. Initiates call to manager's SIP extension
-   b. On manager pickup → connects to callee PSTN
-5. Normal inbound webhook chain follows (direction='out')
+   a. Ініціює дзвінок на SIP-внутрішній номер менеджера
+   b. При відповіді менеджера → з'єднує з PSTN одержувача
+5. Слідує звичайний вхідний webhook-ланцюжок (direction='out')
 ```
 
 ---
 
-## Local Development
+## Локальна розробка
 
 ```bash
 git clone https://github.com/VladSh77/zadarma-odoo.git
 cd zadarma-odoo
 
-# Ephemeral Odoo with module mounted:
+# Тимчасовий Odoo з підключеним модулем:
 docker run -d --name test_odoo -v $(pwd)/..:/mnt/custom-addons \
     -p 8069:8069 odoo:17
 
-# Simulate webhook:
+# Симуляція webhook:
 curl -X POST http://localhost:8069/zadarma/webhook \
     -d 'event=NOTIFY_START&call_start=2026-01-01+12:00:00&caller_id=+48123456789&called_did=+48987654321'
 ```
 
 ---
 
-## Troubleshooting
+## Усунення несправностей
 
-| Error | Cause | Fix |
+| Помилка | Причина | Виправлення |
 |-------|-------|-----|
-| Webhook not arriving | Public URL unreachable from Zadarma | `curl -vI https://<odoo>.com/zadarma/webhook` externally; check SSL / firewall |
-| Signature verification fails | Webhook secret mismatch | Re-sync secret between Odoo config and Zadarma webhook settings (exact match, no whitespace) |
-| Recording not attached | NOTIFY_RECORD not enabled OR tariff doesn't include recording | my.zadarma.com → Webhooks → enable NOTIFY_RECORD; check tariff |
-| Recording download fails | Zadarma `allowed_ips` filter blocks VPS | Add your Odoo VPS IP to API whitelist in my.zadarma.com |
-| Click-to-call does nothing | Manager missing extension / not set up in PBX | Settings → Users → manager → set `Zadarma Extension`; verify in PBX |
-| SMS fail delivery | Phone format wrong (need E.164 `+XX...`) | Normalize via `zadarma.call._normalize_phone(phone)` |
-| Too many 429 errors on bulk import | Zadarma API rate limit (~60 req/min) | Wizard already chunks at 50; if still hitting limit, increase sleep interval in `zadarma_import.py` |
+| Webhook не надходить | Публічний URL недоступний з Zadarma | `curl -vI https://<odoo>.com/zadarma/webhook` ззовні; перевірте SSL / firewall |
+| Перевірка підпису не вдається | Невідповідність webhook secret | Синхронізуйте secret між налаштуваннями Odoo та Zadarma (точна відповідність, без пробілів) |
+| Запис не прикріплюється | NOTIFY_RECORD не увімкнено АБО тариф не включає запис | my.zadarma.com → Webhooks → увімкніть NOTIFY_RECORD; перевірте тариф |
+| Завантаження запису не вдається | Фільтр `allowed_ips` Zadarma блокує VPS | Додайте IP вашого Odoo VPS до whitelist API на my.zadarma.com |
+| Click-to-call нічого не робить | Менеджеру не призначено внутрішній номер / не налаштовано в АТС | Налаштування → Користувачі → менеджер → встановіть `Внутрішній номер Zadarma`; перевірте в АТС |
+| SMS не доставляється | Неправильний формат телефону (потрібен E.164 `+XX...`) | Нормалізуйте через `zadarma.call._normalize_phone(phone)` |
+| Помилки 429 при масовому імпорті | Ліміт API Zadarma (~60 запитів/хв) | Майстер вже ділить на чанки по 50; якщо ліміт все ще перевищується — збільшіть інтервал паузи в `zadarma_import.py` |
 
 ---
 
-## CRM Access
+## Доступ CRM
 
-Standard Odoo CRM permissions — no module-specific group required. Users with `sales_team.group_sale_salesman` or higher:
+Стандартні дозволи Odoo CRM — окрема група модуля не потрібна. Користувачі з `sales_team.group_sale_salesman` або вище:
 
-- See call records linked to their partners / leads
-- Initiate click-to-call
-- Read SMS history
+- Переглядати записи дзвінків, прив'язаних до своїх партнерів / лідів
+- Ініціювати click-to-call
+- Читати історію SMS
 
-**Manager** (`sales_team.group_sale_manager`):
+**Менеджер** (`sales_team.group_sale_manager`):
 
-- View all calls regardless of assignment
-- Bulk import historical calls
-- Reassign calls to different users
+- Переглядати всі дзвінки незалежно від призначення
+- Масовий імпорт дзвінків
+- Перепризначення дзвінків іншим користувачам
 
-**Settings admin**:
+**Адмін налаштувань**:
 
-- Configure Zadarma credentials
-- Map extensions to users
-- Enable/disable webhook integration
+- Налаштовувати облікові дані Zadarma
+- Прив'язувати внутрішні номери до користувачів
+- Вмикати/вимикати webhook-інтеграцію
 
 ---
 
-## Roadmap — Adapter Pattern Migration
+## Дорожня карта — Міграція на адаптер-патерн
 
-This module will be **refactored under adapter pattern** (see [ADR-003](https://github.com/VladSh77/fayna-digital-docs/blob/main/adr/ADR-003-adapter-pattern.md)):
+Цей модуль буде **рефакторений за adapter pattern** (дивіться [ADR-003](https://github.com/VladSh77/fayna-digital-docs/blob/main/adr/ADR-003-adapter-pattern.md)):
 
 ```
-Future state:
-  fayna_telephony_base (abstract: call model, provider contract)
-    ├── fayna_telephony_zadarma  (this module, rename)
-    ├── fayna_telephony_binotel  (future)
-    ├── fayna_telephony_ringostat (future)
-    └── fayna_telephony_kyivstar (future)
+Майбутній стан:
+  fayna_telephony_base (абстрактно: модель дзвінка, контракт провайдера)
+    ├── fayna_telephony_zadarma  (цей модуль, перейменування)
+    ├── fayna_telephony_binotel  (майбутнє)
+    ├── fayna_telephony_ringostat (майбутнє)
+    └── fayna_telephony_kyivstar (майбутнє)
 ```
 
-Trigger for refactor: when a client requests different provider. Non-blocking currently.
+Тригер для рефакторингу: коли клієнт запросить інший провайдер. Зараз не блокує.
 
 ---
 
-## Module Ecosystem
+## Екосистема модулів
 
-| Related module | Role |
+| Суміжний модуль | Роль |
 |----------------|------|
-| [fayna-sendpulse-odoo](https://github.com/VladSh77/fayna-sendpulse-odoo) | Messenger sibling (both land in Odoo CRM) |
-| [omnichannel-bridge](https://github.com/VladSh77/omnichannel-bridge) | Omnichannel aggregator (voice is a separate channel for now, not bridged) |
-| [fayna-rodo-compliance](https://github.com/VladSh77/fayna-rodo-compliance) | Consent logging (future: record voice call consent per PL PKE) |
-| [campscout-management](https://github.com/VladSh77/campscout-management) | Uses this for CampScout inbound sales calls |
+| [fayna-sendpulse-odoo](https://github.com/VladSh77/fayna-sendpulse-odoo) | Суміжний месенджер (обидва потрапляють до Odoo CRM) |
+| [omnichannel-bridge](https://github.com/VladSh77/omnichannel-bridge) | Omnichannel-агрегатор (голос поки окремий канал, не через міст) |
+| [campscout-management](https://github.com/VladSh77/campscout-management) | Використовує для вхідних sales-дзвінків CampScout |
 
-Architecture docs: [fayna-digital-docs](https://github.com/VladSh77/fayna-digital-docs) (private).
-
----
-
-## License
-
-LGPL-3 — see [LICENSE](LICENSE)
+Документація архітектури: [fayna-digital-docs](https://github.com/VladSh77/fayna-digital-docs) (приватне).
 
 ---
 
-*Developed by [Fayna Digital](https://www.fayna.agency) · Volodymyr Shevchenko*
+## Ліцензія
+
+LGPL-3 — дивіться [LICENSE](LICENSE)
+
+---
+
+*Розроблено [Fayna Digital](https://www.fayna.agency) · Volodymyr Shevchenko*
