@@ -2,12 +2,30 @@ import base64
 import hashlib
 import hmac
 import logging
+import time
 from urllib.parse import urlencode
 
 import requests
 from odoo import api, fields, models
 
 _logger = logging.getLogger(__name__)
+
+# Zadarma API rate limit (docs: zadarma.com/en/support/api/#api_limits):
+# 100 req/min account-wide. Rate-limit can return EITHER HTTP 429 OR HTTP 200
+# with body `{"status":"error","message":"... rate limit ..."}` — observed on
+# prod 2026-05-25 ("You exceeded the rate limit by User Limits" at 200).
+_RATE_LIMIT_MSG = 'rate limit'
+_API_CALL_SPACING = 1.0  # seconds between calls in batch loops (60/min < 100/min cap)
+_API_MAX_RETRIES = 3
+_API_BACKOFF = (1, 2, 4, 8, 16, 30)  # exp-backoff seconds per retry attempt
+
+
+def _is_zadarma_rate_limited(status_code, body):
+    if status_code == 429:
+        return True
+    if isinstance(body, dict) and body.get('status') == 'error':
+        return _RATE_LIMIT_MSG in (body.get('message') or '').lower()
+    return False
 
 
 class ZadarmaCall(models.Model):
@@ -102,25 +120,37 @@ class ZadarmaCall(models.Model):
         sig = base64.b64encode(
             hmac.new(secret.encode(), sign_str.encode(), hashlib.sha1).hexdigest().encode()
         ).decode()
-        try:
-            resp = requests.get(
-                f'https://api.zadarma.com{method}?{qs}',
-                headers={'Authorization': f'{key}:{sig}'},
-                timeout=10,
-            )
-            data = resp.json()
+        url = f'https://api.zadarma.com{method}?{qs}'
+        headers = {'Authorization': f'{key}:{sig}'}
+        for attempt in range(_API_MAX_RETRIES + 1):
+            try:
+                resp = requests.get(url, headers=headers, timeout=10)
+                data = resp.json() if 'json' in resp.headers.get('content-type', '') else {}
+            except Exception as e:
+                _logger.error('Zadarma: HTTP error for %s: %s', call_id, e)
+                return None
+            if _is_zadarma_rate_limited(resp.status_code, data):
+                sleep_s = _API_BACKOFF[min(attempt, len(_API_BACKOFF) - 1)]
+                _logger.warning(
+                    'Zadarma rate-limit hit (attempt %s/%s) for %s — sleep %ss',
+                    attempt + 1,
+                    _API_MAX_RETRIES + 1,
+                    call_id,
+                    sleep_s,
+                )
+                time.sleep(sleep_s)
+                continue
             if data.get('status') != 'success':
                 _logger.info(
-                    'Zadarma: record/request returned non-success for call_id=%s: %s',
+                    'Zadarma: record/request non-success for %s: %s',
                     call_id,
                     data.get('message'),
                 )
                 return None
             links = data.get('links') or []
             return links[0] if links else data.get('link')
-        except Exception as e:
-            _logger.error('Zadarma: Failed to get recording URL for %s: %s', call_id, e)
-            return None
+        _logger.warning('Zadarma: gave up on %s after %s retries', call_id, _API_MAX_RETRIES)
+        return None
 
     def _zadarma_download_recording(self, temp_url):
         """Download MP3 from temp Zadarma URL into ir.attachment, return permanent URL."""
@@ -170,20 +200,27 @@ class ZadarmaCall(models.Model):
         return f'/web/content/{attachment.id}?download=true'
 
     def action_recover_recording(self):
-        """Manual button: re-attempt recording fetch for selected calls."""
+        """Manual button: re-attempt recording fetch for selected calls.
+
+        Paces ~1 req/sec to stay under Zadarma's 100 req/min global rate-limit.
+        Each fetch also retries internally on rate-limit response (see
+        _zadarma_fetch_recording_url).
+        """
         recovered = 0
-        for call in self:
-            if call.recording_url and call.recording_url.startswith('/web/content/'):
-                continue  # already have permanent attachment
-            if not call.call_id:
-                continue
+        pending = [
+            c
+            for c in self
+            if c.call_id and not (c.recording_url and c.recording_url.startswith('/web/content/'))
+        ]
+        for idx, call in enumerate(pending):
             temp_url = self._zadarma_fetch_recording_url(call.call_id)
-            if not temp_url:
-                continue
-            permanent = call._zadarma_download_recording(temp_url)
-            if permanent:
-                call.sudo().write({'recording_url': permanent})
-                recovered += 1
+            if temp_url:
+                permanent = call._zadarma_download_recording(temp_url)
+                if permanent:
+                    call.sudo().write({'recording_url': permanent})
+                    recovered += 1
+            if idx + 1 < len(pending):
+                time.sleep(_API_CALL_SPACING)
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',

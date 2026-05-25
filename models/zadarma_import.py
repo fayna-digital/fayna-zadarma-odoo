@@ -39,19 +39,32 @@ class ZadarmaImport(models.TransientModel):
         sig = base64.b64encode(
             hmac.new(secret.encode(), sign_str.encode(), hashlib.sha1).hexdigest().encode()
         ).decode()
+        # Zadarma may return rate-limit as HTTP 429 OR HTTP 200 with body
+        # {"status":"error","message":"... rate limit ..."} — handle both.
         for attempt in range(3):
             response = requests.get(
                 f'https://api.zadarma.com{method}?{qs}',
                 headers={'Authorization': f'{key}:{sig}'},
                 timeout=15,
             )
-            if response.status_code == 429:
+            body = response.json() if 'json' in response.headers.get('content-type', '') else None
+            is_rl = response.status_code == 429 or (
+                isinstance(body, dict)
+                and body.get('status') == 'error'
+                and 'rate limit' in (body.get('message') or '').lower()
+            )
+            if is_rl:
                 wait = 3 * (attempt + 1)
-                _logger.warning('Zadarma API rate limit (429), waiting %ss...', wait)
+                _logger.warning(
+                    'Zadarma API rate-limit (status=%s msg=%s), waiting %ss...',
+                    response.status_code,
+                    (body or {}).get('message'),
+                    wait,
+                )
                 time.sleep(wait)
                 continue
             response.raise_for_status()
-            return response.json()
+            return body if body is not None else response.json()
         raise UserError('Zadarma API rate limit перевищено. Спробуйте через кілька хвилин.')
 
     def _normalize_phone(self, phone):
@@ -160,12 +173,14 @@ class ZadarmaImport(models.TransientModel):
                 )
 
                 # Fetch MP3 if Zadarma flagged the call as recorded.
+                # Pace ~1 req/sec to stay under Zadarma 100/min global rate-limit.
                 if str(call.get('is_recorded', '')).lower() == 'true':
                     temp_url = self.env['zadarma.call']._zadarma_fetch_recording_url(call_id)
                     if temp_url:
                         permanent = zcall._zadarma_download_recording(temp_url)
                         if permanent:
                             zcall.sudo().write({'recording_url': permanent})
+                    time.sleep(1.0)
 
                 # Post chatter note
                 direction_label = 'Вихідний' if is_outbound else 'Вхідний'
