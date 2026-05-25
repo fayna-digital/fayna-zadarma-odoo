@@ -2,13 +2,20 @@ import base64
 import hashlib
 import hmac
 import logging
+import re
 import time
+from collections import defaultdict
+from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
 import requests
 from odoo import api, fields, models
 
 _logger = logging.getLogger(__name__)
+
+# Zadarma SIP extension numbers are short internal numbers (100-105 currently).
+# Mirrors INTERNAL_NUMBER_MAX_LENGTH in webhook.py + zadarma_import.py.
+_INTERNAL_NUMBER_MAX_LENGTH = 5
 
 # Zadarma API rate limit (docs: zadarma.com/en/support/api/#api_limits):
 # 100 req/min account-wide. Rate-limit can return EITHER HTTP 429 OR HTTP 200
@@ -290,8 +297,6 @@ class ZadarmaCall(models.Model):
     @api.model
     def cron_recover_missing_recordings(self, days=60, limit=100):
         """Scheduled: fetch recordings for answered calls that have no MP3 yet."""
-        from datetime import datetime, timedelta
-
         cutoff = datetime.now() - timedelta(days=days)
         candidates = self.sudo().search(
             [
@@ -306,3 +311,191 @@ class ZadarmaCall(models.Model):
         )
         _logger.info('Zadarma cron: %d candidates for recording recovery', len(candidates))
         candidates.action_recover_recording()
+
+    # --- user_id backfill (PR #5) ------------------------------------------
+    # 488 outbound calls (з 1201, 2026-05-25) мають user_id=NULL — створені
+    # до multi-ext mapping (PR #4). Statistics API `/v1/statistics/pbx/`
+    # повертає `sip = <ext>` для outbound — той самий source-of-truth,
+    # який webhook NOTIFY_OUT_END використовує (field `internal`). Cron
+    # групує candidates по date (для мінімізації API calls), тягне stats
+    # на кожну унікальну дату paginated, build call_id→sip mapping,
+    # резолвить через існуючий `_find_user_for_sip`.
+
+    @api.model
+    def _zadarma_get_stats(self, date_str):
+        """Fetch ALL Zadarma /v1/statistics/pbx/ rows for a UTC date (YYYY-MM-DD), paginated.
+
+        Returns list of stats dicts (each containing call_id, sip, disposition,
+        seconds, callstart, destination, is_recorded, etc.). Honors 100 req/min
+        rate-limit through `_is_zadarma_rate_limited` + exponential backoff.
+        """
+        company = self.env['res.company'].sudo().search([('zadarma_api_key', '!=', False)], limit=1)
+        if not company:
+            _logger.warning('Zadarma: no company with API credentials found')
+            return []
+        key, secret = company.zadarma_api_key, company.zadarma_api_secret
+        if not key or not secret:
+            _logger.warning('Zadarma: API key/secret missing on company %s', company.name)
+            return []
+        method = '/v1/statistics/pbx/'
+        all_stats = []
+        skip = 0
+        page_size = 1000
+        while True:
+            params = {
+                'start': f'{date_str} 00:00:00',
+                'end': f'{date_str} 23:59:59',
+                'skip': skip,
+                'limit': page_size,
+            }
+            qs = urlencode(sorted(params.items()))
+            md5 = hashlib.md5(qs.encode()).hexdigest()  # noqa: S324 Zadarma API signature
+            sign_str = method + qs + md5
+            sig = base64.b64encode(
+                hmac.new(secret.encode(), sign_str.encode(), hashlib.sha1).hexdigest().encode()
+            ).decode()
+            url = f'https://api.zadarma.com{method}?{qs}'
+            headers = {'Authorization': f'{key}:{sig}'}
+            page_loaded = False
+            for attempt in range(_API_MAX_RETRIES + 1):
+                try:
+                    resp = requests.get(url, headers=headers, timeout=15)
+                except requests.RequestException:
+                    _logger.exception(
+                        'Zadarma stats fetch failed (attempt %d, date %s)', attempt, date_str
+                    )
+                    if attempt >= _API_MAX_RETRIES:
+                        return all_stats
+                    time.sleep(_API_BACKOFF[min(attempt, len(_API_BACKOFF) - 1)])
+                    continue
+                body = resp.json() if 'json' in resp.headers.get('content-type', '') else None
+                if _is_zadarma_rate_limited(resp.status_code, body):
+                    wait = _API_BACKOFF[min(attempt, len(_API_BACKOFF) - 1)]
+                    _logger.warning(
+                        'Zadarma stats rate-limit (status=%s), waiting %ds...',
+                        resp.status_code,
+                        wait,
+                    )
+                    time.sleep(wait)
+                    continue
+                resp.raise_for_status()
+                data = body if body is not None else resp.json()
+                stats = data.get('stats', []) or []
+                all_stats.extend(stats)
+                page_loaded = True
+                if len(stats) < page_size:
+                    return all_stats
+                skip += page_size
+                time.sleep(_API_CALL_SPACING)
+                break
+            if not page_loaded:
+                return all_stats
+
+    def action_recover_user_id(self):
+        """Manual button + server action: backfill user_id for outbound calls.
+
+        Групує `self` по `date_start::date`, для кожної унікальної дати
+        тягне всю Zadarma stats payload, мапить call_id→sip, резолвить
+        sip→user через існуючий `_find_user_for_sip` (multi-ext mapping
+        table). Pace ~1 sec між API-викликами щоб не перевищити 100/min
+        глобальний rate-limit Zadarma.
+
+        Idempotent: domain `('user_id','=',False)` гарантує що повторний
+        прохід не торкне вже заповнених рядків.
+        """
+        pending = self.filtered(
+            lambda c: c.call_id and c.direction == 'outbound' and not c.user_id and c.date_start
+        )
+        if not pending:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': 'Zadarma',
+                    'message': 'Немає кандидатів для перематчингу.',
+                    'sticky': False,
+                },
+            }
+
+        dates_to_calls = defaultdict(list)
+        for call in pending:
+            date_str = call.date_start.strftime('%Y-%m-%d')
+            dates_to_calls[date_str].append(call)
+
+        recovered = 0
+        unresolved = 0
+        unique_dates = sorted(dates_to_calls.keys())
+        for idx, date_str in enumerate(unique_dates):
+            try:
+                stats_rows = self._zadarma_get_stats(date_str)
+            except Exception:
+                _logger.exception('Zadarma backfill: stats fetch failed for date %s', date_str)
+                if idx + 1 < len(unique_dates):
+                    time.sleep(_API_CALL_SPACING)
+                continue
+
+            # Build call_id → sip mapping. Stats include both inbound and
+            # outbound rows — skip inbound (sip > 5 digits = external caller).
+            sip_by_call = {}
+            for row in stats_rows:
+                cid = row.get('call_id')
+                sip = str(row.get('sip', '') or '').strip()
+                if not cid or not sip:
+                    continue
+                if len(re.sub(r'\D', '', sip)) > _INTERNAL_NUMBER_MAX_LENGTH:
+                    continue
+                sip_by_call[cid] = sip
+
+            for call in dates_to_calls[date_str]:
+                sip = sip_by_call.get(call.call_id)
+                if not sip:
+                    unresolved += 1
+                    continue
+                user = self._find_user_for_sip(sip)
+                if user:
+                    call.sudo().write({'user_id': user.id})
+                    recovered += 1
+                else:
+                    _logger.info(
+                        'Zadarma backfill: no user for sip=%s call_id=%s',
+                        sip,
+                        call.call_id,
+                    )
+                    unresolved += 1
+
+            if idx + 1 < len(unique_dates):
+                time.sleep(_API_CALL_SPACING)
+
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Zadarma',
+                'message': (
+                    f'Перематчено менеджерів: {recovered} з {len(pending)} '
+                    f'(не знайдено в stats: {unresolved})'
+                ),
+                'sticky': False,
+            },
+        }
+
+    @api.model
+    def cron_recover_missing_user_ids(self, days=60, limit=100):
+        """Scheduled: backfill user_id for outbound calls (per PR #5)."""
+        cutoff = datetime.now() - timedelta(days=days)
+        candidates = self.sudo().search(
+            [
+                ('user_id', '=', False),
+                ('direction', '=', 'outbound'),
+                ('date_start', '>=', cutoff),
+                ('call_id', '!=', False),
+                # Filter to statistics-format call_ids (format: <unix>.<id>)
+                # — webhook UUIDs не матчать `like '%.%'`, бо stats API
+                # повертає тільки цей формат.
+                ('call_id', 'like', '%.%'),
+            ],
+            order='date_start desc',
+            limit=limit,
+        )
+        _logger.info('Zadarma cron: %d candidates for user_id backfill', len(candidates))
+        candidates.action_recover_user_id()
