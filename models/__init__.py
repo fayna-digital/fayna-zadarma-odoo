@@ -1,4 +1,5 @@
 from . import (
+    crm_lead,
     partner_lead_ext,
     res_company,
     res_partner,

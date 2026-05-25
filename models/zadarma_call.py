@@ -128,6 +128,53 @@ class ZadarmaCall(models.Model):
         return ext.user_id if ext else self.env['res.users'].sudo().browse()
 
     @api.model
+    def _normalize_phone(self, phone):
+        """Strip non-digits. Shared canonical normalization for webhook+import+orphan re-match."""
+        if not phone:
+            return ''
+        return re.sub(r'\D', '', str(phone))
+
+    @api.model
+    def _find_partner_by_phone(self, norm_phone):
+        """Find one partner by phone-suffix (last 9 digits) — mirrors webhook
+        controller SQL: kw_phone_cleaned/kw_mobile_cleaned (indexed) +
+        regexp_replace fallback on raw phone/mobile. Active partners take
+        priority over archived; logs WARNING if matched record is archived.
+        Returns empty browse() if no match.
+        """
+        if not norm_phone:
+            return self.env['res.partner'].sudo().browse()
+        suffix = norm_phone[-9:]
+        self.env.cr.execute(
+            """
+            SELECT id, active FROM res_partner
+            WHERE (
+                kw_phone_cleaned LIKE %s
+                OR kw_mobile_cleaned LIKE %s
+                OR regexp_replace(COALESCE(phone,''), '[^0-9]', '', 'g') LIKE %s
+                OR regexp_replace(COALESCE(mobile,''), '[^0-9]', '', 'g') LIKE %s
+              )
+            ORDER BY
+                active DESC,
+                (CASE WHEN name ~ '^[0-9 +().-]+$' THEN 1 ELSE 0 END) ASC,
+                id ASC
+            LIMIT 1
+            """,
+            [f'%{suffix}', f'%{suffix}', f'%{suffix}', f'%{suffix}'],
+        )
+        row = self.env.cr.fetchone()
+        if not row:
+            return self.env['res.partner'].sudo().browse()
+        partner_id, is_active = row
+        if not is_active:
+            _logger.warning(
+                'Zadarma orphan re-match: matched ARCHIVED partner id=%s for phone suffix %s',
+                partner_id,
+                suffix,
+            )
+        return self.env['res.partner'].sudo().browse(partner_id)
+
+    @api.model
     def _find_existing_lead(self, partner, norm_phone):
         """Find one open lead/opportunity by partner or phone-suffix. Shared between webhook + import."""
         lead_model = self.env['crm.lead'].sudo()
@@ -499,3 +546,49 @@ class ZadarmaCall(models.Model):
         )
         _logger.info('Zadarma cron: %d candidates for user_id backfill', len(candidates))
         candidates.action_recover_user_id()
+
+    # --- Orphan partner re-match (PR #6) -----------------------------------
+    # `zadarma.call` запис може опинитися без partner_id, якщо webhook
+    # відпрацював коли клієнт ще не був контактом у БД. Пізніше партнера
+    # створюють вручну / Meta webhook — і виклик стає "zombie". Cron нижче
+    # періодично шукає такі записи й під'єднує до існуючого партнера.
+
+    def action_rematch_orphan(self):
+        """Manual button + server action: re-attach orphan zadarma.call to existing partner."""
+        rematched = 0
+        for call in self:
+            if call.partner_id:
+                continue
+            norm = self._normalize_phone(call.phone_number)
+            if not norm or len(norm) < 6:
+                continue
+            partner = self._find_partner_by_phone(norm)
+            if not partner:
+                continue
+            call.sudo().write({'partner_id': partner.id})
+            rematched += 1
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Zadarma',
+                'message': f"Прив'язано до партнера: {rematched} з {len(self)}",
+                'sticky': False,
+            },
+        }
+
+    @api.model
+    def cron_rematch_orphan_calls(self, days=30, limit=200):
+        """Scheduled: re-attach orphan zadarma.call records to partner via phone search."""
+        cutoff = datetime.now() - timedelta(days=days)
+        orphans = self.sudo().search(
+            [
+                ('partner_id', '=', False),
+                ('phone_number', '!=', False),
+                ('date_start', '>=', cutoff),
+            ],
+            order='date_start desc',
+            limit=limit,
+        )
+        _logger.info('Zadarma cron: %d orphan calls candidates for partner re-match', len(orphans))
+        orphans.action_rematch_orphan()

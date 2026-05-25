@@ -24,5 +24,29 @@
             <field name="doall" eval="False"/>
             <field name="active" eval="True"/>
         </record>
+
+        <record id="ir_cron_rematch_orphan_leads" model="ir.cron">
+            <field name="name">Zadarma: Re-match orphan «Дзвінок:» leads to partners</field>
+            <field name="model_id" ref="model_crm_lead"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_rematch_orphan_leads(days=30, limit=100)</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="active" eval="True"/>
+        </record>
+
+        <record id="ir_cron_rematch_orphan_calls" model="ir.cron">
+            <field name="name">Zadarma: Re-match orphan calls to partners</field>
+            <field name="model_id" ref="model_zadarma_call"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_rematch_orphan_calls(days=30, limit=200)</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="active" eval="True"/>
+        </record>
     </data>
 </odoo>

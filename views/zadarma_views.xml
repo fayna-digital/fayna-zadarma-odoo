@@ -70,6 +70,36 @@
             <field name="code">action = records.action_recover_user_id()</field>
         </record>
 
+        <record id="server_action_rematch_orphan_calls" model="ir.actions.server">
+            <field name="name">Перепідв'язати до партнера</field>
+            <field name="model_id" ref="model_zadarma_call"/>
+            <field name="binding_model_id" ref="model_zadarma_call"/>
+            <field name="binding_view_types">list</field>
+            <field name="state">code</field>
+            <field name="code">action = records.action_rematch_orphan()</field>
+        </record>
+
+        <record id="server_action_rematch_orphan_leads" model="ir.actions.server">
+            <field name="name">Перепідв'язати «Дзвінок:» до партнера + merge</field>
+            <field name="model_id" ref="model_crm_lead"/>
+            <field name="binding_model_id" ref="model_crm_lead"/>
+            <field name="binding_view_types">list</field>
+            <field name="state">code</field>
+            <field name="code">action = records.action_rematch_orphan()</field>
+        </record>
+
+        <record id="view_crm_lead_form_zadarma_orphan" model="ir.ui.view">
+            <field name="name">crm.lead.form.zadarma.orphan</field>
+            <field name="model">crm.lead</field>
+            <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//header" position="inside">
+                    <button name="action_rematch_orphan" type="object" string="Перепідв'язати (Zadarma)"
+                            invisible="partner_id or not name or 'Дзвінок:' not in (name or '')"/>
+                </xpath>
+            </field>
+        </record>
+
         <record id="action_zadarma_calls" model="ir.actions.act_window">
             <field name="name">Дзвінки Zadarma</field>
             <field name="res_model">zadarma.call</field>
