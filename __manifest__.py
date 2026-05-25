@@ -1,6 +1,6 @@
 {
     'name': 'Fayna Zadarma Telephony',
-    'version': '17.0.1.9.1',
+    'version': '17.0.1.9.2',
     'category': 'CRM',
     'summary': 'Fayna Digital — інтеграція хмарної АТС Zadarma з Odoo CRM: автозбереження дзвінків, chatter, SMS, аналітика',
     'description': """
@@ -25,7 +25,15 @@ Fayna Zadarma Telephony
     'author': 'Fayna Digital — Volodymyr Shevchenko',
     'website': 'https://fayna.agency',
     'license': 'LGPL-3',
-    'depends': ['base', 'crm', 'mail', 'phone_validation', 'sms'],
+    'depends': [
+        'base',
+        'crm',
+        'mail',
+        'phone_validation',
+        'sms',
+        'kw_sms_turbosms',
+        'kw_phone_search',
+    ],
     'data': [
         'security/zadarma_security.xml',
         'security/ir.model.access.csv',
