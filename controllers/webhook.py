@@ -30,7 +30,7 @@ class ZadarmaWebhook(http.Controller):
         try:
             if event == 'NOTIFY_END':
                 self._process_call_end(params)
-            elif event == 'NOTIFY_OUT_END' and params.get('calltype') == 'callback_leg2':
+            elif event == 'NOTIFY_OUT_END':
                 self._process_outbound_call_end(params)
             elif event == 'NOTIFY_RECORD':
                 self._process_notify_record(params)
@@ -49,18 +49,20 @@ class ZadarmaWebhook(http.Controller):
             return request.env['res.partner'].sudo().browse()
         suffix = norm_phone[-9:]
         # Use kw_phone_cleaned / kw_mobile_cleaned (digits only, indexed)
-        # from kw_phone_search module, with regexp fallback for unindexed rows
+        # from kw_phone_search module, with regexp fallback for unindexed rows.
+        # Include archived partners (active=false) — call must link to existing
+        # contact even if archived; manager gets activity to unarchive.
         request.env.cr.execute(
             """
-            SELECT id FROM res_partner
-            WHERE active = true
-              AND (
+            SELECT id, active FROM res_partner
+            WHERE (
                 kw_phone_cleaned LIKE %s
                 OR kw_mobile_cleaned LIKE %s
                 OR regexp_replace(COALESCE(phone,''), '[^0-9]', '', 'g') LIKE %s
                 OR regexp_replace(COALESCE(mobile,''), '[^0-9]', '', 'g') LIKE %s
               )
             ORDER BY
+                active DESC,
                 (CASE WHEN name ~ '^[0-9 +().-]+$' THEN 1 ELSE 0 END) ASC,
                 id ASC
             LIMIT 1
@@ -68,11 +70,14 @@ class ZadarmaWebhook(http.Controller):
             [f'%{suffix}', f'%{suffix}', f'%{suffix}', f'%{suffix}'],
         )
         row = request.env.cr.fetchone()
-        return (
-            request.env['res.partner'].sudo().browse(row[0])
-            if row
-            else request.env['res.partner'].sudo().browse()
-        )
+        if not row:
+            return request.env['res.partner'].sudo().browse()
+        partner_id, is_active = row
+        if not is_active:
+            _logger.warning(
+                'Zadarma: matched ARCHIVED partner id=%s for phone suffix %s', partner_id, suffix
+            )
+        return request.env['res.partner'].sudo().browse(partner_id)
 
     def _find_existing_lead(self, env, partner, norm_phone):
         """Find existing open lead by partner or by phone number (prevents duplicates)."""
@@ -216,7 +221,10 @@ class ZadarmaWebhook(http.Controller):
         )
 
     def _process_outbound_call_end(self, data):
-        # Outbound callback calls (NOTIFY_OUT_END, calltype=callback_leg2)
+        # Outbound calls (NOTIFY_OUT_END). Verified on prod logs 2026-04-12..05-25:
+        # 347/347 events have calltype='normal', not 'callback_leg2'.
+        # Payload: internal=ext (always present), destination=external phone,
+        # caller_id=external CallerID (NOT ext — do not use for SIP lookup).
         call_id = data.get('pbx_call_id') or data.get('call_id')
         if not call_id or not data.get('call_start'):
             return

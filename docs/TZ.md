@@ -23,7 +23,7 @@
 | Подія | Статус | Примітка |
 |-------|--------|----------|
 | `NOTIFY_END` — вхідний PBX дзвінок | ✅ | caller_id → phone |
-| `NOTIFY_OUT_END` (calltype=callback_leg2) — вихідний | ✅ | leg2 only |
+| `NOTIFY_OUT_END` — вихідний (усі calltype) | ✅ | v17.0.1.7.1: прибрано фільтр `callback_leg2` (verified: prod шле `normal`) |
 | `NOTIFY_RECORD` — запис розмови готовий | ✅ | MP3 → filestore |
 | GET echo верифікація Zadarma | ✅ | `?zd_echo=...` |
 | Дедублікація за `call_id` | ✅ | |
