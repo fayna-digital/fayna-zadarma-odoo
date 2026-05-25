@@ -11,17 +11,17 @@
                       decoration-muted="state == 'canceled'"
                       decoration-info="state == 'outgoing'">
                     <field name="create_date" string="Дата"/>
-                    <field name="number" string="Номер"/>
-                    <field name="partner_id" string="Контакт"/>
+                    <field name="number" string="Номер" widget="phone"/>
+                    <field name="partner_id" string="Контакт" optional="hide"/>
                     <field name="body" string="Текст"/>
                     <field name="state" string="Статус"
                            decoration-success="state == 'sent'"
                            decoration-danger="state == 'error'"
                            widget="badge"/>
-                    <field name="failure_type" string="Причина" optional="show"/>
-                    <field name="kw_turbosms_sms_or_viber" string="Канал" optional="show"/>
+                    <field name="failure_type" string="Причина" optional="hide"/>
+                    <field name="kw_turbosms_sms_or_viber" string="Канал" optional="hide"/>
                     <field name="kw_turbosms_message_id" string="TurboSMS ID" optional="hide"/>
-                    <field name="create_uid" string="Відправник"/>
+                    <field name="create_uid" string="Відправник" optional="hide"/>
                 </tree>
             </field>
         </record>

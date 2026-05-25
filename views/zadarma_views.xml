@@ -10,16 +10,16 @@
                       decoration-warning="color == 3"
                       decoration-muted="color == 5">
                     <field name="date_start"/>
-                    <field name="phone_number"/>
+                    <field name="phone_number" widget="phone"/>
                     <field name="direction"/>
                     <field name="duration_display"/>
                     <field name="duration" column_invisible="True"/>
                     <field name="status"/>
-                    <field name="partner_id"/>
-                    <field name="lead_id"/>
-                    <field name="user_id"/>
+                    <field name="partner_id" optional="hide"/>
+                    <field name="lead_id" optional="hide"/>
+                    <field name="user_id" optional="hide"/>
                     <field name="color" column_invisible="True"/>
-                    <field name="recording_url" widget="url" text="Слухати" invisible="not recording_url"/>
+                    <field name="recording_url" widget="url" text="Слухати" invisible="not recording_url" optional="hide"/>
                 </tree>
             </field>
         </record>
@@ -83,7 +83,7 @@
                         <group>
                             <group string="Основна інформація">
                                 <field name="date_start"/>
-                                <field name="phone_number"/>
+                                <field name="phone_number" widget="phone"/>
                                 <field name="direction"/>
                                 <field name="duration_display"/>
                                 <field name="duration" invisible="1"/>
