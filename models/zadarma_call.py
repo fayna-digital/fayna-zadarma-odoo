@@ -17,6 +17,25 @@ _logger = logging.getLogger(__name__)
 # Mirrors INTERNAL_NUMBER_MAX_LENGTH in webhook.py + zadarma_import.py.
 _INTERNAL_NUMBER_MAX_LENGTH = 5
 
+# Users logins for color tag mapping (per ТЗ-evening-2026-05-25 § PR #7).
+_USER_LOGIN_YURII = 'yakovy1971@gmail.com'
+_USER_LOGIN_ANHELINA = 'iegorova.li23@gmail.com'
+_USER_LOGIN_VOLODYMYR = 'admin@campscout.eu'
+# Old DID transferred to voicemail (per memory: project_zadarma_callerid_switch_2026-05-25).
+_VOICEMAIL_OLD_DID_SUFFIX = '459568854'
+
+# Color mapping verified against Odoo 17 source 2026-05-25:
+#   addons/web/static/src/core/colorlist/colorlist.js (ColorList.COLORS)
+#   + addons/web/static/src/scss/secondary_variables.scss ($o-colors)
+# 1=Red, 2=Orange, 3=Yellow, 4=Cyan, 5=Purple, 6=Almond, 7=Teal, 8=Blue,
+# 9=Raspberry, 10=Green, 11=Violet.
+_COLOR_SPAM = 1  # Red — phone matches phone.blacklist
+_COLOR_VOICEMAIL = 3  # Yellow — inbound cancel to old DID
+_COLOR_ANSWERED_NO_OWNER = 5  # Purple — answered without user_id
+_COLOR_YURII = 4  # Cyan
+_COLOR_ANHELINA = 10  # Green
+_COLOR_VOLODYMYR = 8  # Blue
+
 # Zadarma API rate limit (docs: zadarma.com/en/support/api/#api_limits):
 # 100 req/min account-wide. Rate-limit can return EITHER HTTP 429 OR HTTP 200
 # with body `{"status":"error","message":"... rate limit ..."}` — observed on
@@ -74,6 +93,13 @@ class ZadarmaCall(models.Model):
     lead_id = fields.Many2one('crm.lead', string='Лід', readonly=True)
     user_id = fields.Many2one('res.users', string='Відповідальний', readonly=True)
     recording_url = fields.Char(string='Запис розмови', readonly=True)
+    color = fields.Integer(
+        string='Color Index',
+        compute='_compute_color',
+        store=True,
+        help='Kanban color tag — 0=neutral, 1=red(spam), 3=yellow(voicemail), '
+        '5=purple(answered no owner), 4=cyan(Юрій), 10=green(Anhelina), 8=blue(Volodymyr).',
+    )
 
     @api.depends('phone_number', 'date_start')
     def _compute_name(self):
@@ -88,6 +114,56 @@ class ZadarmaCall(models.Model):
             h, rem = divmod(s, 3600)
             m, sec = divmod(rem, 60)
             r.duration_display = f'{h:d}:{m:02d}:{sec:02d}' if h else f'{m:02d}:{sec:02d}'
+
+    @api.depends('status', 'direction', 'user_id', 'phone_number')
+    def _compute_color(self):
+        """Compute kanban color tag in priority order:
+        spam → voicemail → answered-no-owner → user-specific → neutral.
+
+        Batch-loads phone.blacklist matches for performance (1 SQL per recordset
+        replace per-record lookups).
+        """
+        # Batch phone.blacklist lookup by 9-digit suffix (forgiving for
+        # different formats: +48xxx vs 48xxx vs 0048xxx).
+        suffixes_by_id = {}
+        for r in self:
+            if r.phone_number:
+                digits = re.sub(r'\D', '', r.phone_number)
+                if digits:
+                    suffixes_by_id[r.id] = digits[-9:]
+        blocked_suffixes = set()
+        if suffixes_by_id:
+            unique_suffixes = set(suffixes_by_id.values())
+            bl_rows = self.env['phone.blacklist'].sudo().search([('active', '=', True)])
+            for entry in bl_rows:
+                entry_digits = re.sub(r'\D', '', entry.number or '')[-9:]
+                if entry_digits and entry_digits in unique_suffixes:
+                    blocked_suffixes.add(entry_digits)
+        for r in self:
+            suffix = suffixes_by_id.get(r.id)
+            if suffix and suffix in blocked_suffixes:
+                r.color = _COLOR_SPAM
+                continue
+            if (
+                r.status == 'cancel'
+                and r.direction == 'inbound'
+                and r.phone_number
+                and _VOICEMAIL_OLD_DID_SUFFIX in re.sub(r'\D', '', r.phone_number)
+            ):
+                r.color = _COLOR_VOICEMAIL
+                continue
+            if r.status == 'answered' and not r.user_id:
+                r.color = _COLOR_ANSWERED_NO_OWNER
+                continue
+            login = r.user_id.login if r.user_id else ''
+            if login == _USER_LOGIN_YURII:
+                r.color = _COLOR_YURII
+            elif login == _USER_LOGIN_ANHELINA:
+                r.color = _COLOR_ANHELINA
+            elif login == _USER_LOGIN_VOLODYMYR:
+                r.color = _COLOR_VOLODYMYR
+            else:
+                r.color = 0
 
     @api.model
     def _normalize_status(self, raw):

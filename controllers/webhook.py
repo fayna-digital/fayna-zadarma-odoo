@@ -1,13 +1,16 @@
 import logging
 import re
+from datetime import timedelta
 
 from markupsafe import Markup
-from odoo import SUPERUSER_ID, http
+from odoo import SUPERUSER_ID, fields, http
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
 
 INTERNAL_NUMBER_MAX_LENGTH = 5
+# Fallback assignee for missed-call activity if partner.user_id is unset.
+_MISSED_CALL_FALLBACK_LOGIN = 'yakovy1971@gmail.com'
 
 
 class ZadarmaWebhook(http.Controller):
@@ -81,6 +84,64 @@ class ZadarmaWebhook(http.Controller):
     def _find_user_by_sip(self, sip):
         return request.env['zadarma.call']._find_user_for_sip(sip)
 
+    def _create_missed_call_activity(self, zcall, lead, partner):
+        """Create idempotent `mail.activity` "Передзвонити <phone>" for missed call.
+
+        Idempotency: domain check on `zadarma_call_id` before create.
+        Target: lead if present else partner. Assignee: partner.user_id else
+        Юрій fallback (login _MISSED_CALL_FALLBACK_LOGIN) else admin.
+        Due in 1 day.
+        """
+        env = request.env
+        if env['mail.activity'].sudo().search_count([('zadarma_call_id', '=', zcall.id)]):
+            return
+        target = lead if lead else partner
+        if not target:
+            return
+        assignee = (
+            partner.user_id if partner and partner.user_id else env['res.users'].sudo().browse()
+        )
+        if not assignee:
+            assignee = (
+                env['res.users']
+                .sudo()
+                .search(
+                    [('login', '=', _MISSED_CALL_FALLBACK_LOGIN), ('active', '=', True)],
+                    limit=1,
+                )
+            )
+        if not assignee:
+            try:
+                assignee = env.ref('base.user_admin')
+            except ValueError:
+                _logger.warning(
+                    'Zadarma: missed-call activity skipped — no assignee available for call_id=%s',
+                    zcall.call_id,
+                )
+                return
+        activity_type = env.ref('mail.mail_activity_data_call', raise_if_not_found=False)
+        if not activity_type:
+            _logger.warning('Zadarma: mail.mail_activity_data_call not found — skip activity')
+            return
+        model = env['ir.model'].sudo()._get(target._name)
+        env['mail.activity'].sudo().create(
+            {
+                'res_model_id': model.id,
+                'res_model': target._name,
+                'res_id': target.id,
+                'activity_type_id': activity_type.id,
+                'user_id': assignee.id,
+                'summary': f'Передзвонити {zcall.phone_number or ""}'.strip(),
+                'note': (
+                    f'Пропущений {"вихідний" if zcall.direction == "outbound" else "вхідний"} '
+                    f'дзвінок (тривалість {zcall.duration or 0}с). '
+                    f'Запис: {zcall.recording_url or "—"}'
+                ),
+                'date_deadline': fields.Date.context_today(self) + timedelta(days=1),
+                'zadarma_call_id': zcall.id,
+            }
+        )
+
     def _post_chatter(
         self, lead, partner, direction, phone, duration, status, recording_url=None, user=None
     ):
@@ -151,19 +212,25 @@ class ZadarmaWebhook(http.Controller):
             )
 
         duration = int(data.get('duration', 0))
-        env['zadarma.call'].sudo().create(
-            {
-                'call_id': call_id,
-                'date_start': data.get('call_start'),
-                'phone_number': phone,
-                'direction': direction,
-                'duration': duration,
-                'status': request.env['zadarma.call']._normalize_status(data.get('disposition')),
-                'partner_id': partner.id if partner else False,
-                'lead_id': lead.id if lead else False,
-                'user_id': user.id if user else False,
-                'recording_url': data.get('recording'),
-            }
+        zcall = (
+            env['zadarma.call']
+            .sudo()
+            .create(
+                {
+                    'call_id': call_id,
+                    'date_start': data.get('call_start'),
+                    'phone_number': phone,
+                    'direction': direction,
+                    'duration': duration,
+                    'status': request.env['zadarma.call']._normalize_status(
+                        data.get('disposition')
+                    ),
+                    'partner_id': partner.id if partner else False,
+                    'lead_id': lead.id if lead else False,
+                    'user_id': user.id if user else False,
+                    'recording_url': data.get('recording'),
+                }
+            )
         )
         _logger.info('Zadarma: Saved %s call for %s', direction, phone)
         self._post_chatter(
@@ -176,6 +243,14 @@ class ZadarmaWebhook(http.Controller):
             data.get('recording'),
             user=user,
         )
+        # Missed inbound → "Передзвонити" activity (idempotent via zadarma_call_id).
+        if direction == 'inbound' and data.get('disposition') == 'cancel':
+            try:
+                self._create_missed_call_activity(zcall, lead, partner)
+            except Exception:
+                _logger.exception(
+                    'Zadarma: missed-call activity creation failed for call_id=%s', call_id
+                )
 
     def _process_outbound_call_end(self, data):
         # Outbound calls (NOTIFY_OUT_END). Verified on prod logs 2026-04-12..05-25:
@@ -203,23 +278,37 @@ class ZadarmaWebhook(http.Controller):
         lead = self._find_existing_lead(env, partner, phone)
 
         duration = int(data.get('duration', 0))
-        env['zadarma.call'].sudo().create(
-            {
-                'call_id': call_id,
-                'date_start': data.get('call_start'),
-                'phone_number': phone,
-                'direction': 'outbound',
-                'duration': duration,
-                'status': request.env['zadarma.call']._normalize_status(data.get('disposition')),
-                'partner_id': partner.id if partner else False,
-                'lead_id': lead.id if lead else False,
-                'user_id': user.id if user else False,
-            }
+        zcall = (
+            env['zadarma.call']
+            .sudo()
+            .create(
+                {
+                    'call_id': call_id,
+                    'date_start': data.get('call_start'),
+                    'phone_number': phone,
+                    'direction': 'outbound',
+                    'duration': duration,
+                    'status': request.env['zadarma.call']._normalize_status(
+                        data.get('disposition')
+                    ),
+                    'partner_id': partner.id if partner else False,
+                    'lead_id': lead.id if lead else False,
+                    'user_id': user.id if user else False,
+                }
+            )
         )
         _logger.info('Zadarma: Saved outbound call for %s by SIP %s', phone, sip)
         self._post_chatter(
             lead, partner, 'outbound', phone, duration, data.get('disposition'), user=user
         )
+        # Missed outbound → "Передзвонити" activity (idempotent via zadarma_call_id).
+        if data.get('disposition') == 'cancel':
+            try:
+                self._create_missed_call_activity(zcall, lead, partner)
+            except Exception:
+                _logger.exception(
+                    'Zadarma: missed-call activity creation failed for call_id=%s', call_id
+                )
 
     def _process_notify_record(self, data):
         pbx_call_id = data.get('pbx_call_id')
