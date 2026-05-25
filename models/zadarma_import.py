@@ -60,26 +60,38 @@ class ZadarmaImport(models.TransientModel):
         return re.sub(r'\D', '', str(phone))
 
     def _find_partner(self, norm_phone):
+        # Mirror webhook lookup: include archived partners + kw_phone_search indexed columns
         if not norm_phone:
             return self.env['res.partner'].browse()
         suffix = norm_phone[-9:]
         self.env.cr.execute(
             """
-            SELECT id FROM res_partner
-            WHERE active = true
-              AND (
-                regexp_replace(phone, '[^0-9]', '', 'g') LIKE %s
-                OR regexp_replace(mobile, '[^0-9]', '', 'g') LIKE %s
+            SELECT id, active FROM res_partner
+            WHERE (
+                kw_phone_cleaned LIKE %s
+                OR kw_mobile_cleaned LIKE %s
+                OR regexp_replace(COALESCE(phone,''), '[^0-9]', '', 'g') LIKE %s
+                OR regexp_replace(COALESCE(mobile,''), '[^0-9]', '', 'g') LIKE %s
               )
             ORDER BY
+                active DESC,
                 (CASE WHEN name ~ '^[0-9 +().-]+$' THEN 1 ELSE 0 END) ASC,
                 id ASC
             LIMIT 1
         """,
-            [f'%{suffix}', f'%{suffix}'],
+            [f'%{suffix}', f'%{suffix}', f'%{suffix}', f'%{suffix}'],
         )
         row = self.env.cr.fetchone()
-        return self.env['res.partner'].browse(row[0]) if row else self.env['res.partner'].browse()
+        if not row:
+            return self.env['res.partner'].browse()
+        partner_id, is_active = row
+        if not is_active:
+            _logger.warning(
+                'Zadarma import: matched ARCHIVED partner id=%s for phone suffix %s',
+                partner_id,
+                suffix,
+            )
+        return self.env['res.partner'].browse(partner_id)
 
     def action_import(self):
         self.ensure_one()
@@ -125,36 +137,35 @@ class ZadarmaImport(models.TransientModel):
                     continue
 
                 partner = self._find_partner(norm_phone)
-                lead = (
-                    self.env['crm.lead']
-                    .sudo()
-                    .search(
-                        [
-                            ('partner_id', '=', partner.id),
-                            ('type', '=', 'lead'),
-                            ('probability', '<', 100),
-                        ],
-                        limit=1,
-                    )
-                    if partner
-                    else self.env['crm.lead'].sudo().browse()
-                )
+                lead = self.env['zadarma.call']._find_existing_lead(partner, norm_phone)
 
                 duration = int(call.get('seconds', 0) or call.get('billseconds', 0))
                 status = call.get('disposition', '')
 
-                self.env['zadarma.call'].sudo().create(
-                    {
-                        'call_id': call_id,
-                        'date_start': call.get('callstart'),
-                        'phone_number': phone,
-                        'direction': direction,
-                        'duration': duration,
-                        'status': status,
-                        'partner_id': partner.id if partner else False,
-                        'lead_id': lead.id if lead else False,
-                    }
+                zcall = (
+                    self.env['zadarma.call']
+                    .sudo()
+                    .create(
+                        {
+                            'call_id': call_id,
+                            'date_start': call.get('callstart'),
+                            'phone_number': phone,
+                            'direction': direction,
+                            'duration': duration,
+                            'status': status,
+                            'partner_id': partner.id if partner else False,
+                            'lead_id': lead.id if lead else False,
+                        }
+                    )
                 )
+
+                # Fetch MP3 if Zadarma flagged the call as recorded.
+                if str(call.get('is_recorded', '')).lower() == 'true':
+                    temp_url = self.env['zadarma.call']._zadarma_fetch_recording_url(call_id)
+                    if temp_url:
+                        permanent = zcall._zadarma_download_recording(temp_url)
+                        if permanent:
+                            zcall.sudo().write({'recording_url': permanent})
 
                 # Post chatter note
                 direction_label = 'Вихідний' if is_outbound else 'Вхідний'

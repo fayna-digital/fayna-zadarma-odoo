@@ -9,7 +9,8 @@
                     <field name="date_start"/>
                     <field name="phone_number"/>
                     <field name="direction"/>
-                    <field name="duration" widget="float_time"/>
+                    <field name="duration_display"/>
+                    <field name="duration" column_invisible="True"/>
                     <field name="status"/>
                     <field name="partner_id"/>
                     <field name="lead_id"/>
@@ -23,13 +24,18 @@
             <field name="model">zadarma.call</field>
             <field name="arch" type="xml">
                 <form string="Деталі дзвінка" create="0" edit="0" delete="0" duplicate="0">
+                    <header>
+                        <button name="action_recover_recording" type="object" string="Відновити запис"
+                                invisible="recording_url"/>
+                    </header>
                     <sheet>
                         <group>
                             <group string="Основна інформація">
                                 <field name="date_start"/>
                                 <field name="phone_number"/>
                                 <field name="direction"/>
-                                <field name="duration" widget="float_time"/>
+                                <field name="duration_display"/>
+                                <field name="duration" invisible="1"/>
                                 <field name="status"/>
                             </group>
                             <group string="Зв'язки та Запис">
@@ -42,6 +48,15 @@
                     </sheet>
                 </form>
             </field>
+        </record>
+
+        <record id="server_action_recover_recording" model="ir.actions.server">
+            <field name="name">Відновити записи розмов</field>
+            <field name="model_id" ref="model_zadarma_call"/>
+            <field name="binding_model_id" ref="model_zadarma_call"/>
+            <field name="binding_view_types">list</field>
+            <field name="state">code</field>
+            <field name="code">action = records.action_recover_recording()</field>
         </record>
 
         <record id="action_zadarma_calls" model="ir.actions.act_window">

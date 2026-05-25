@@ -1,4 +1,13 @@
+import base64
+import hashlib
+import hmac
+import logging
+from urllib.parse import urlencode
+
+import requests
 from odoo import api, fields, models
+
+_logger = logging.getLogger(__name__)
 
 
 class ZadarmaCall(models.Model):
@@ -14,6 +23,9 @@ class ZadarmaCall(models.Model):
         [('inbound', 'Вхідний'), ('outbound', 'Вихідний')], string='Тип', readonly=True
     )
     duration = fields.Integer(string='Тривалість (сек)', readonly=True)
+    duration_display = fields.Char(
+        string='Тривалість', compute='_compute_duration_display', store=True
+    )
     status = fields.Char(string='Статус', readonly=True)
     partner_id = fields.Many2one('res.partner', string='Контакт', readonly=True)
     lead_id = fields.Many2one('crm.lead', string='Лід', readonly=True)
@@ -25,3 +37,179 @@ class ZadarmaCall(models.Model):
         for record in self:
             date_str = record.date_start.strftime('%Y-%m-%d %H:%M') if record.date_start else 'Н/Д'
             record.name = f'Дзвінок {record.phone_number} ({date_str})'
+
+    @api.depends('duration')
+    def _compute_duration_display(self):
+        for r in self:
+            s = max(int(r.duration or 0), 0)
+            h, rem = divmod(s, 3600)
+            m, sec = divmod(rem, 60)
+            r.duration_display = f'{h:d}:{m:02d}:{sec:02d}' if h else f'{m:02d}:{sec:02d}'
+
+    @api.model
+    def _find_existing_lead(self, partner, norm_phone):
+        """Find one open lead/opportunity by partner or phone-suffix. Shared between webhook + import."""
+        lead_model = self.env['crm.lead'].sudo()
+        if partner:
+            lead = lead_model.search(
+                [
+                    ('partner_id', '=', partner.id),
+                    ('type', 'in', ('lead', 'opportunity')),
+                    ('probability', '<', 100),
+                ],
+                limit=1,
+            )
+            if lead:
+                return lead
+        if norm_phone:
+            suffix = norm_phone[-9:]
+            lead = lead_model.search(
+                [
+                    ('phone', 'ilike', suffix),
+                    ('type', 'in', ('lead', 'opportunity')),
+                    ('probability', '<', 100),
+                ],
+                order='create_date desc',
+                limit=1,
+            )
+            if lead:
+                return lead
+        return lead_model.browse()
+
+    # --- Recording helpers -------------------------------------------------
+    # Verified on prod 2026-05-25: `/v1/pbx/record/request/` accepts `call_id`
+    # alone (statistics format `<unix>.<id>`); `pbx_call_id` is optional.
+    # Response uses `link` (single) for call_id-only or `links` (array) for
+    # both/pbx_call_id-only — handle both.
+
+    @api.model
+    def _zadarma_fetch_recording_url(self, call_id, pbx_call_id=None):
+        company = self.env['res.company'].sudo().search([('zadarma_api_key', '!=', False)], limit=1)
+        if not company:
+            _logger.warning('Zadarma: no company with API credentials found')
+            return None
+        key, secret = company.zadarma_api_key, company.zadarma_api_secret
+        if not key or not secret:
+            _logger.warning('Zadarma: API key/secret missing on company %s', company.name)
+            return None
+        method = '/v1/pbx/record/request/'
+        params = {'call_id': call_id}
+        if pbx_call_id:
+            params['pbx_call_id'] = pbx_call_id
+        qs = urlencode(sorted(params.items()))
+        md5 = hashlib.md5(qs.encode()).hexdigest()  # noqa: S324 Zadarma API signature
+        sign_str = method + qs + md5
+        sig = base64.b64encode(
+            hmac.new(secret.encode(), sign_str.encode(), hashlib.sha1).hexdigest().encode()
+        ).decode()
+        try:
+            resp = requests.get(
+                f'https://api.zadarma.com{method}?{qs}',
+                headers={'Authorization': f'{key}:{sig}'},
+                timeout=10,
+            )
+            data = resp.json()
+            if data.get('status') != 'success':
+                _logger.info(
+                    'Zadarma: record/request returned non-success for call_id=%s: %s',
+                    call_id,
+                    data.get('message'),
+                )
+                return None
+            links = data.get('links') or []
+            return links[0] if links else data.get('link')
+        except Exception as e:
+            _logger.error('Zadarma: Failed to get recording URL for %s: %s', call_id, e)
+            return None
+
+    def _zadarma_download_recording(self, temp_url):
+        """Download MP3 from temp Zadarma URL into ir.attachment, return permanent URL."""
+        self.ensure_one()
+        if not temp_url:
+            return None
+        # Reuse existing attachment if any
+        existing = (
+            self.env['ir.attachment']
+            .sudo()
+            .search(
+                [
+                    ('res_model', '=', self._name),
+                    ('res_id', '=', self.id),
+                    ('mimetype', '=', 'audio/mpeg'),
+                ],
+                limit=1,
+            )
+        )
+        if existing:
+            return f'/web/content/{existing.id}?download=true'
+        try:
+            resp = requests.get(temp_url, timeout=60)
+            resp.raise_for_status()
+        except Exception as e:
+            _logger.error('Zadarma: download MP3 failed for call %s: %s', self.id, e)
+            return temp_url  # fallback to temp URL
+        attachment = (
+            self.env['ir.attachment']
+            .sudo()
+            .create(
+                {
+                    'name': f'call_{self.call_id or self.id}.mp3',
+                    'datas': base64.b64encode(resp.content).decode(),
+                    'res_model': self._name,
+                    'res_id': self.id,
+                    'mimetype': 'audio/mpeg',
+                }
+            )
+        )
+        _logger.info(
+            'Zadarma: Downloaded recording for call %s (id=%s, %d bytes)',
+            self.call_id,
+            self.id,
+            len(resp.content),
+        )
+        return f'/web/content/{attachment.id}?download=true'
+
+    def action_recover_recording(self):
+        """Manual button: re-attempt recording fetch for selected calls."""
+        recovered = 0
+        for call in self:
+            if call.recording_url and call.recording_url.startswith('/web/content/'):
+                continue  # already have permanent attachment
+            if not call.call_id:
+                continue
+            temp_url = self._zadarma_fetch_recording_url(call.call_id)
+            if not temp_url:
+                continue
+            permanent = call._zadarma_download_recording(temp_url)
+            if permanent:
+                call.sudo().write({'recording_url': permanent})
+                recovered += 1
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Zadarma',
+                'message': f'Відновлено записів: {recovered} з {len(self)}',
+                'sticky': False,
+            },
+        }
+
+    @api.model
+    def cron_recover_missing_recordings(self, days=60, limit=100):
+        """Scheduled: fetch recordings for answered calls that have no MP3 yet."""
+        from datetime import datetime, timedelta
+
+        cutoff = datetime.now() - timedelta(days=days)
+        candidates = self.sudo().search(
+            [
+                ('recording_url', 'in', [False, '']),
+                ('status', '=', 'answered'),
+                ('duration', '>', 0),
+                ('date_start', '>=', cutoff),
+                ('call_id', '!=', False),
+            ],
+            order='date_start desc',
+            limit=limit,
+        )
+        _logger.info('Zadarma cron: %d candidates for recording recovery', len(candidates))
+        candidates.action_recover_recording()

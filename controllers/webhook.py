@@ -1,11 +1,6 @@
-import base64
-import hashlib
-import hmac
 import logging
 import re
-from urllib.parse import urlencode
 
-import requests
 from markupsafe import Markup
 from odoo import SUPERUSER_ID, http
 from odoo.http import request
@@ -80,41 +75,8 @@ class ZadarmaWebhook(http.Controller):
         return request.env['res.partner'].sudo().browse(partner_id)
 
     def _find_existing_lead(self, env, partner, norm_phone):
-        """Find existing open lead by partner or by phone number (prevents duplicates)."""
-        if partner:
-            lead = (
-                env['crm.lead']
-                .sudo()
-                .search(
-                    [
-                        ('partner_id', '=', partner.id),
-                        ('type', 'in', ('lead', 'opportunity')),
-                        ('probability', '<', 100),
-                    ],
-                    limit=1,
-                )
-            )
-            if lead:
-                return lead
-        # Fallback: search by phone suffix — catches leads without partner_id
-        if norm_phone:
-            suffix = norm_phone[-9:]
-            lead = (
-                env['crm.lead']
-                .sudo()
-                .search(
-                    [
-                        ('phone', 'ilike', suffix),
-                        ('type', 'in', ('lead', 'opportunity')),
-                        ('probability', '<', 100),
-                    ],
-                    order='create_date desc',
-                    limit=1,
-                )
-            )
-            if lead:
-                return lead
-        return env['crm.lead'].sudo().browse()
+        """Delegate to shared helper on zadarma.call model."""
+        return env['zadarma.call']._find_existing_lead(partner, norm_phone)
 
     def _find_user_by_sip(self, sip):
         if not sip:
@@ -264,75 +226,27 @@ class ZadarmaWebhook(http.Controller):
             lead, partner, 'outbound', phone, duration, data.get('disposition'), user=user
         )
 
-    def _zadarma_get_recording_url(self, call_id_with_rec, pbx_call_id):
-        company = (
-            request.env['res.company'].sudo().search([('zadarma_api_key', '!=', False)], limit=1)
-        )
-        if not company:
-            _logger.warning('Zadarma: no company with API credentials found')
-            return None
-        key = company.zadarma_api_key
-        secret = company.zadarma_api_secret
-        if not key or not secret:
-            _logger.warning('Zadarma: API key/secret missing on company %s', company.name)
-            return None
-        method = '/v1/pbx/record/request/'
-        params = {'call_id': call_id_with_rec, 'pbx_call_id': pbx_call_id}
-        qs = urlencode(sorted(params.items()))
-        md5 = hashlib.md5(qs.encode()).hexdigest()  # noqa: S324 Zadarma API signature
-        sign_str = method + qs + md5
-        sig = base64.b64encode(
-            hmac.new(secret.encode(), sign_str.encode(), hashlib.sha1).hexdigest().encode()
-        ).decode()
-        try:
-            resp = requests.get(
-                f'https://api.zadarma.com{method}?{qs}',
-                headers={'Authorization': f'{key}:{sig}'},
-                timeout=10,
-            )
-            data = resp.json()
-            _logger.info('Zadarma recording request response: %s', data)
-            links = data.get('links') or []
-            return links[0] if links else data.get('link')
-        except Exception as e:
-            _logger.error('Zadarma: Failed to get recording URL: %s', e)
-            return None
-
     def _process_notify_record(self, data):
         pbx_call_id = data.get('pbx_call_id')
         call_id_with_rec = data.get('call_id_with_rec')
         if not pbx_call_id or not call_id_with_rec:
             return
-        call = request.env['zadarma.call'].sudo().search([('call_id', '=', pbx_call_id)], limit=1)
+        env = request.env
+        # Try webhook-format call_id first, then statistics-format (for import-created rows)
+        call = env['zadarma.call'].sudo().search([('call_id', '=', pbx_call_id)], limit=1)
         if not call:
-            _logger.warning('Zadarma NOTIFY_RECORD: call not found for pbx_call_id=%s', pbx_call_id)
+            call = env['zadarma.call'].sudo().search([('call_id', '=', call_id_with_rec)], limit=1)
+        if not call:
+            _logger.warning(
+                'Zadarma NOTIFY_RECORD: call not found for pbx_call_id=%s call_id=%s',
+                pbx_call_id,
+                call_id_with_rec,
+            )
             return
-        temp_url = self._zadarma_get_recording_url(call_id_with_rec, pbx_call_id)
+        temp_url = env['zadarma.call']._zadarma_fetch_recording_url(call_id_with_rec, pbx_call_id)
         if not temp_url:
             return
-        try:
-            resp = requests.get(temp_url, timeout=60)
-            resp.raise_for_status()
-            filename = f'call_{pbx_call_id}.mp3'
-            attachment = (
-                request.env['ir.attachment']
-                .sudo()
-                .create(
-                    {
-                        'name': filename,
-                        'datas': base64.b64encode(resp.content).decode(),
-                        'res_model': 'zadarma.call',
-                        'res_id': call.id,
-                        'mimetype': 'audio/mpeg',
-                    }
-                )
-            )
-            call.sudo().write({'recording_url': f'/web/content/{attachment.id}?download=true'})
-            _logger.info(
-                'Zadarma: Downloaded and saved recording for call %s (%d bytes)',
-                pbx_call_id,
-                len(resp.content),
-            )
-        except Exception as e:
-            _logger.error('Zadarma: Failed to download recording for %s: %s', pbx_call_id, e)
-            call.sudo().write({'recording_url': temp_url})
+        permanent = call._zadarma_download_recording(temp_url)
+        if permanent:
+            call.sudo().write({'recording_url': permanent})
+            _logger.info('Zadarma: Saved recording for call %s', pbx_call_id)
