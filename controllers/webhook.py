@@ -79,13 +79,7 @@ class ZadarmaWebhook(http.Controller):
         return env['zadarma.call']._find_existing_lead(partner, norm_phone)
 
     def _find_user_by_sip(self, sip):
-        if not sip:
-            return request.env['res.users'].sudo().browse()
-        return (
-            request.env['res.users']
-            .sudo()
-            .search([('zadarma_internal_number', '=', str(sip).strip())], limit=1)
-        )
+        return request.env['zadarma.call']._find_user_for_sip(sip)
 
     def _post_chatter(
         self, lead, partner, direction, phone, duration, status, recording_url=None, user=None

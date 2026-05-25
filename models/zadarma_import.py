@@ -151,6 +151,12 @@ class ZadarmaImport(models.TransientModel):
 
                 partner = self._find_partner(norm_phone)
                 lead = self.env['zadarma.call']._find_existing_lead(partner, norm_phone)
+                # For outbound, stats API returns `sip` as the ext number — match to user.
+                user = (
+                    self.env['zadarma.call']._find_user_for_sip(sip)
+                    if is_outbound
+                    else self.env['res.users'].sudo().browse()
+                )
 
                 duration = int(call.get('seconds', 0) or call.get('billseconds', 0))
                 status = call.get('disposition', '')
@@ -168,6 +174,7 @@ class ZadarmaImport(models.TransientModel):
                             'status': status,
                             'partner_id': partner.id if partner else False,
                             'lead_id': lead.id if lead else False,
+                            'user_id': user.id if user else False,
                         }
                     )
                 )

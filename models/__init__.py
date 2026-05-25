@@ -3,6 +3,7 @@ from . import (
     res_company,
     res_partner,
     res_users,
+    res_users_zadarma_extension,
     zadarma_call,
     zadarma_dashboard,
     zadarma_import,

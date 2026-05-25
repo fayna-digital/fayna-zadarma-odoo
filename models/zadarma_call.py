@@ -65,6 +65,19 @@ class ZadarmaCall(models.Model):
             r.duration_display = f'{h:d}:{m:02d}:{sec:02d}' if h else f'{m:02d}:{sec:02d}'
 
     @api.model
+    def _find_user_for_sip(self, sip):
+        """Resolve SIP extension number to owning res.users via the multi-ext
+        mapping table. Shared by webhook + import."""
+        if not sip:
+            return self.env['res.users'].sudo().browse()
+        ext = (
+            self.env['res.users.zadarma.extension']
+            .sudo()
+            .search([('internal', '=', str(sip).strip()), ('active', '=', True)], limit=1)
+        )
+        return ext.user_id if ext else self.env['res.users'].sudo().browse()
+
+    @api.model
     def _find_existing_lead(self, partner, norm_phone):
         """Find one open lead/opportunity by partner or phone-suffix. Shared between webhook + import."""
         lead_model = self.env['crm.lead'].sudo()

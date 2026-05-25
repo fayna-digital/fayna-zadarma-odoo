@@ -21,7 +21,9 @@ class ResPartner(models.Model):
 
         key = company.zadarma_api_key
         secret = company.zadarma_api_secret
-        sip_id = str(user.zadarma_internal_number or '').strip()
+        # Use primary extension from new multi-ext model; fall back to legacy
+        # single Char field for users not yet migrated.
+        sip_id = str(user.zadarma_primary_extension or user.zadarma_internal_number or '').strip()
         digits = ''.join(filter(str.isdigit, str(self.phone or self.mobile)))
         target = '+' + digits
 
