@@ -87,14 +87,15 @@ class ZadarmaWebhook(http.Controller):
         direction_label = 'Вихідний' if direction == 'outbound' else 'Вхідний'
         minutes, seconds = divmod(duration, 60)
         duration_str = f'{minutes}хв {seconds}с' if minutes else f'{seconds}с'
+        normalized = request.env['zadarma.call']._normalize_status(status)
+        status_labels = dict(request.env['zadarma.call']._fields['status'].selection)
+        status_label = status_labels.get(normalized, '—') if normalized else '—'
         body = Markup(
             '<b>📞 {direction} дзвінок</b><br/>'
             'Номер: {phone}<br/>'
             'Тривалість: {duration}<br/>'
             'Статус: {status}'
-        ).format(
-            direction=direction_label, phone=phone, duration=duration_str, status=status or '—'
-        )
+        ).format(direction=direction_label, phone=phone, duration=duration_str, status=status_label)
         if recording_url:
             body += Markup('<br/><a href="{url}">Слухати запис</a>').format(url=recording_url)
         chatter_target = lead if lead else partner
@@ -157,7 +158,7 @@ class ZadarmaWebhook(http.Controller):
                 'phone_number': phone,
                 'direction': direction,
                 'duration': duration,
-                'status': data.get('disposition'),
+                'status': request.env['zadarma.call']._normalize_status(data.get('disposition')),
                 'partner_id': partner.id if partner else False,
                 'lead_id': lead.id if lead else False,
                 'user_id': user.id if user else False,
@@ -209,7 +210,7 @@ class ZadarmaWebhook(http.Controller):
                 'phone_number': phone,
                 'direction': 'outbound',
                 'duration': duration,
-                'status': data.get('disposition'),
+                'status': request.env['zadarma.call']._normalize_status(data.get('disposition')),
                 'partner_id': partner.id if partner else False,
                 'lead_id': lead.id if lead else False,
                 'user_id': user.id if user else False,

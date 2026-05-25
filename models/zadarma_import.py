@@ -159,7 +159,7 @@ class ZadarmaImport(models.TransientModel):
                 )
 
                 duration = int(call.get('seconds', 0) or call.get('billseconds', 0))
-                status = call.get('disposition', '')
+                status = self.env['zadarma.call']._normalize_status(call.get('disposition'))
 
                 zcall = (
                     self.env['zadarma.call']
@@ -193,6 +193,8 @@ class ZadarmaImport(models.TransientModel):
                 direction_label = 'Вихідний' if is_outbound else 'Вхідний'
                 minutes, seconds = divmod(duration, 60)
                 duration_str = f'{minutes}хв {seconds}с' if minutes else f'{seconds}с'
+                status_labels = dict(self.env['zadarma.call']._fields['status'].selection)
+                status_label = status_labels.get(status, '—') if status else '—'
                 body = Markup(
                     '<b>📞 {direction} дзвінок (імпорт)</b><br/>'
                     'Номер: {phone}<br/>'
@@ -202,7 +204,7 @@ class ZadarmaImport(models.TransientModel):
                     direction=direction_label,
                     phone=phone,
                     duration=duration_str,
-                    status=status,
+                    status=status_label,
                 )
                 chatter_target = lead if lead else partner
                 if chatter_target:

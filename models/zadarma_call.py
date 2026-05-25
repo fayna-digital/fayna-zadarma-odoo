@@ -19,6 +19,13 @@ _API_CALL_SPACING = 1.0  # seconds between calls in batch loops (60/min < 100/mi
 _API_MAX_RETRIES = 3
 _API_BACKOFF = (1, 2, 4, 8, 16, 30)  # exp-backoff seconds per retry attempt
 
+# Whitelist of Zadarma `disposition` values seen in production (1201 records,
+# 2026-05-25). Selection field on `zadarma.call.status` accepts only these
+# keys — any unknown value (e.g. future Zadarma additions like 'voicemail')
+# will be logged and stored as `failed` to avoid ValueError on write.
+_STATUS_WHITELIST = frozenset({'answered', 'no answer', 'cancel', 'call failed', 'busy', 'failed'})
+_STATUS_FALLBACK = 'failed'
+
 
 def _is_zadarma_rate_limited(status_code, body):
     if status_code == 429:
@@ -44,7 +51,18 @@ class ZadarmaCall(models.Model):
     duration_display = fields.Char(
         string='Тривалість', compute='_compute_duration_display', store=True
     )
-    status = fields.Char(string='Статус', readonly=True)
+    status = fields.Selection(
+        [
+            ('answered', 'Відповів'),
+            ('no answer', 'Без відповіді'),
+            ('cancel', 'Скасовано'),
+            ('call failed', "Помилка з'єднання"),
+            ('busy', 'Зайнято'),
+            ('failed', 'Невдалий'),
+        ],
+        string='Статус',
+        readonly=True,
+    )
     partner_id = fields.Many2one('res.partner', string='Контакт', readonly=True)
     lead_id = fields.Many2one('crm.lead', string='Лід', readonly=True)
     user_id = fields.Many2one('res.users', string='Відповідальний', readonly=True)
@@ -63,6 +81,31 @@ class ZadarmaCall(models.Model):
             h, rem = divmod(s, 3600)
             m, sec = divmod(rem, 60)
             r.duration_display = f'{h:d}:{m:02d}:{sec:02d}' if h else f'{m:02d}:{sec:02d}'
+
+    @api.model
+    def _normalize_status(self, raw):
+        """Normalize Zadarma `disposition` value to whitelisted Selection key.
+
+        Гарантує що value завжди можна записати у Selection-поле `status`
+        без ValueError. Якщо API повертає новий невідомий статус — пишемо
+        у лог warning + fallback на 'failed' (зберігаємо інформацію про
+        дзвінок, не блокуємо webhook/import).
+
+        :param raw: сирий рядок з Zadarma API (може бути None/'' /невідомий)
+        :return: ключ Selection або False (для null)
+        """
+        if not raw:
+            return False
+        normalized = str(raw).strip().lower()
+        if normalized in _STATUS_WHITELIST:
+            return normalized
+        _logger.warning(
+            'Zadarma: unknown disposition value %r — falling back to %r. '
+            'Add to _STATUS_WHITELIST in zadarma_call.py if it is a valid status.',
+            raw,
+            _STATUS_FALLBACK,
+        )
+        return _STATUS_FALLBACK
 
     @api.model
     def _find_user_for_sip(self, sip):
