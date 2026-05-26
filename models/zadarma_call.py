@@ -19,7 +19,7 @@ _INTERNAL_NUMBER_MAX_LENGTH = 5
 
 # Users logins for color tag mapping (per ТЗ-evening-2026-05-25 § PR #7).
 _USER_LOGIN_YURII = 'yakovy1971@gmail.com'
-_USER_LOGIN_ANHELINA = 'iegorova.li23@gmail.com'
+_USER_LOGIN_ANGELINA = 'iegorova.li23@gmail.com'
 _USER_LOGIN_VOLODYMYR = 'admin@campscout.eu'
 # Old DID transferred to voicemail (per memory: project_zadarma_callerid_switch_2026-05-25).
 _VOICEMAIL_OLD_DID_SUFFIX = '459568854'
@@ -33,8 +33,16 @@ _COLOR_SPAM = 1  # Red — phone matches phone.blacklist
 _COLOR_VOICEMAIL = 3  # Yellow — inbound cancel to old DID
 _COLOR_ANSWERED_NO_OWNER = 5  # Purple — answered without user_id
 _COLOR_YURII = 4  # Cyan
-_COLOR_ANHELINA = 10  # Green
+_COLOR_ANGELINA = 10  # Green
 _COLOR_VOLODYMYR = 8  # Blue
+
+# Tag keys for list-view widget=badge. Each maps 1:1 to a kanban color above.
+_TAG_SPAM = 'spam'
+_TAG_VOICEMAIL = 'voicemail'
+_TAG_ORPHAN = 'orphan'
+_TAG_YURII = 'yurii'
+_TAG_ANGELINA = 'angelina'
+_TAG_VOLODYMYR = 'volodymyr'
 
 # Zadarma API rate limit (docs: zadarma.com/en/support/api/#api_limits):
 # 100 req/min account-wide. Rate-limit can return EITHER HTTP 429 OR HTTP 200
@@ -98,7 +106,22 @@ class ZadarmaCall(models.Model):
         compute='_compute_color',
         store=True,
         help='Kanban color tag — 0=neutral, 1=red(spam), 3=yellow(voicemail), '
-        '5=purple(answered no owner), 4=cyan(Юрій), 10=green(Anhelina), 8=blue(Volodymyr).',
+        '5=purple(answered no owner), 4=cyan(Юрій), 10=green(Ангеліна), 8=blue(Володимир).',
+    )
+    color_tag = fields.Selection(
+        [
+            (_TAG_SPAM, 'Спам'),
+            (_TAG_VOICEMAIL, 'Голос. пошта'),
+            (_TAG_ORPHAN, 'Без власника'),
+            (_TAG_YURII, 'Юрій'),
+            (_TAG_ANGELINA, 'Ангеліна'),
+            (_TAG_VOLODYMYR, 'Володимир'),
+        ],
+        string='Тег',
+        compute='_compute_color',
+        store=True,
+        help='Кольоровий тег для list view (widget=badge). '
+        'Обчислюється разом із полем color у _compute_color.',
     )
 
     @api.depends('phone_number', 'date_start')
@@ -143,6 +166,7 @@ class ZadarmaCall(models.Model):
             suffix = suffixes_by_id.get(r.id)
             if suffix and suffix in blocked_suffixes:
                 r.color = _COLOR_SPAM
+                r.color_tag = _TAG_SPAM
                 continue
             if (
                 r.status == 'cancel'
@@ -151,19 +175,25 @@ class ZadarmaCall(models.Model):
                 and _VOICEMAIL_OLD_DID_SUFFIX in re.sub(r'\D', '', r.phone_number)
             ):
                 r.color = _COLOR_VOICEMAIL
+                r.color_tag = _TAG_VOICEMAIL
                 continue
             if r.status == 'answered' and not r.user_id:
                 r.color = _COLOR_ANSWERED_NO_OWNER
+                r.color_tag = _TAG_ORPHAN
                 continue
             login = r.user_id.login if r.user_id else ''
             if login == _USER_LOGIN_YURII:
                 r.color = _COLOR_YURII
-            elif login == _USER_LOGIN_ANHELINA:
-                r.color = _COLOR_ANHELINA
+                r.color_tag = _TAG_YURII
+            elif login == _USER_LOGIN_ANGELINA:
+                r.color = _COLOR_ANGELINA
+                r.color_tag = _TAG_ANGELINA
             elif login == _USER_LOGIN_VOLODYMYR:
                 r.color = _COLOR_VOLODYMYR
+                r.color_tag = _TAG_VOLODYMYR
             else:
                 r.color = 0
+                r.color_tag = False
 
     @api.model
     def _normalize_status(self, raw):
