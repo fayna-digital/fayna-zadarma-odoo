@@ -180,10 +180,11 @@ class ZadarmaCall(models.Model):
                 r.color = _COLOR_SPAM
                 r.color_tag = _TAG_SPAM
                 continue
-            # Missed inbound on ANY DID (cancel / no answer) — used to be
-            # voicemail-specific, but per user: пропущений може бути на будь
-            # який номер як і попущений в неробочий час.
-            if r.direction == 'inbound' and r.status in ('cancel', 'no answer'):
+            # Any non-answered call is "missed" regardless of direction —
+            # cancel / no answer / busy / call failed / failed all qualify.
+            # Has priority over the per-manager color so missed outbound by
+            # a known manager still shows yellow.
+            if r.status and r.status != 'answered':
                 r.color = _COLOR_VOICEMAIL
                 r.color_tag = _TAG_VOICEMAIL
                 continue
