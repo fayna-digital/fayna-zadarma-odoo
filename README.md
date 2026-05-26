@@ -19,15 +19,39 @@
 
 ## Можливості
 
-- **Автологування дзвінків** — webhook Zadarma → записи `zadarma.call` (`NOTIFY_START`, `NOTIFY_ANSWER`, `NOTIFY_END`, `NOTIFY_RECORD`)
-- **Запис розмов** — MP3 автозавантажується і прикріплюється до чатера партнера/ліда
-- **Click-to-call** — кнопка у формі `res.partner` → Zadarma API ініціює дзвінок на внутрішній номер менеджера
-- **Автолід** — невідомий абонент → новий `crm.lead` з UTM=phone, призначений менеджеру за внутрішнім номером
-- **SMS через Zadarma** — модель `zadarma.sms.message` + майстер масової відправки
-- **Визначення менеджера** — внутрішній номер → відповідність `res.users`, автоатрибуція
-- **Масовий імпорт** — чанк-імпорт через Statistics API Zadarma з прогресом та можливістю відновлення
+### Дзвінки
+- **Автологування дзвінків** — webhook Zadarma → записи `zadarma.call` (`NOTIFY_END`, `NOTIFY_OUT_END`, `NOTIFY_RECORD`)
+- **Запис розмов** — MP3 автозавантажується і прикріплюється до chatter партнера/ліда
+- **Click-to-call** — кнопка у формі `res.partner` → Zadarma Callback API ініціює дзвінок на внутрішній номер менеджера
+- **Автолід для невідомих** — невідомий абонент → новий `crm.lead` («Дзвінок: +xxx»), призначений менеджеру за внутрішнім номером
+- **Auto-lead на answered** — відповіли на дзвінок з існуючим контактом без ліда → автоматично створюється `crm.lead` (`Розмова: {partner.name}`)
+- **First-call ownership** — перший _відповідений_ outbound від менеджера → `partner.user_id` встановлюється автоматично
+- **user_id fallback chain** — пропущений вхідний без SIP → дзвінок призначається `partner.user_id` (або `lead.user_id`)
+- **Multi-extension mapping** — N:1 `res.users` ↔ extension через окрему модель `res.users.zadarma.extension`
+
+### Візуалізація
+- **Кольорове маркування рядків** через SCSS asset (`web.assets_backend`):
+  - 🔴 Спам (phone у `phone.blacklist`)
+  - 🟡 Пропущений (будь-який `status != 'answered'`)
+  - ⚪ Без власника (`answered` без `user_id`)
+  - 🟦 Юрій / 🟢 Ангеліна / 🟣 Володимир (за `user_id.login`)
+- **Search view легенда** — фільтри за напрямком/статусом/менеджером/датою/записом, group_by
+
+### Безпека та цілісність
+- **HMAC-SHA1 verification** webhook (warning mode → enforce після прод-логів)
+- **UNIQUE constraint** на `call_id` (PostgreSQL-level dedup)
+- **Multi-company** — `company_id` поле + `ir.rule` із domain `('|', company_id=False, company_id in company_ids)`
+
+### SMS
+- **SMS через Zadarma** + **TurboSMS fallback**
 - **Аналітика SMS** — відсоток доставки, розбивка статусів по партнеру
-- **Відстеження результату дзвінка** — answered / busy / no_answer / failed
+
+### Інше
+- **Масовий імпорт** — чанк-імпорт через Statistics API Zadarma з прогресом та resume
+- **Відстеження результату** — answered / no answer / cancel / busy / failed / call failed
+- **Chatter** на формі дзвінка — `mail.thread` + `mail.activity.mixin`
+- **Cron priorities** (10/20/30/40) — recover_recordings → backfill_user_ids → rematch_orphan_leads → rematch_orphan_calls, серіалізує API виклики
+- **DB indexes** на `date_start`, `status`, `direction`, `user_id` для швидкого list view
 
 ---
 
@@ -35,30 +59,43 @@
 
 ```
 zadarma-odoo/
+├── __init__.py                          # imports controllers, models + post_init_hook
+├── __manifest__.py                      # 17.0.1.10.0, assets bundle declaration
+├── hooks.py                             # post_init_hook (вимикає binotel duplicate buttons)
 ├── models/
-│   ├── zadarma_call.py                # Основна модель дзвінка (один запис на дзвінок)
-│   ├── zadarma_import.py              # TransientModel майстер масового імпорту
-│   ├── res_company.py                 # Поля компанії: облікові дані Zadarma
-│   ├── res_users.py                   # Відповідність внутрішніх номерів користувачам
-│   ├── res_partner.py                 # Нормалізований пошук за телефоном
-│   └── partner_lead_ext.py            # Автостворення ліда з пропущених дзвінків
+│   ├── zadarma_call.py                  # Основна модель + _inherit mail.thread + _sql_constraints UNIQUE
+│   ├── zadarma_import.py                # TransientModel wizard масового імпорту
+│   ├── zadarma_dashboard.py             # Модель балансів Zadarma + TurboSMS
+│   ├── crm_lead.py                      # Розширення crm.lead (orphan re-match)
+│   ├── mail_activity.py                 # zadarma_call_id back-ref (idempotency)
+│   ├── partner_lead_ext.py              # zadarma_call_count з @api.depends
+│   ├── res_company.py                   # Облікові дані Zadarma
+│   ├── res_partner.py                   # Розширення партнера
+│   ├── res_users.py                     # SIP extension (legacy)
+│   └── res_users_zadarma_extension.py   # N:1 user → extensions mapping
 ├── controllers/
-│   └── main.py                        # Endpoint /zadarma/webhook
+│   └── webhook.py                       # /zadarma/webhook + HMAC verification (warning mode)
+├── data/
+│   └── ir_cron.xml                      # 4 cron з priority offset
 ├── views/
-│   ├── zadarma_views.xml              # Список/форма дзвінків, кнопка дії
-│   ├── sms_stats_views.xml            # Аналітика SMS
-│   ├── res_company_views.xml          # Налаштування облікових даних
-│   ├── res_users_views.xml            # Налаштування внутрішніх номерів
-│   ├── partner_lead_views.xml         # Розширення партнера + ліда
-│   └── zadarma_import_views.xml       # Майстер імпорту
+│   ├── zadarma_views.xml                # Tree + form + search + actions
+│   ├── zadarma_dashboard_views.xml      # Modal балансів
+│   ├── zadarma_import_views.xml         # Wizard імпорту
+│   ├── sms_stats_views.xml              # Аналітика SMS
+│   ├── res_company_views.xml            # Credentials
+│   ├── res_users_views.xml              # SIP mapping UI
+│   └── partner_lead_views.xml           # Smart button на partner/lead
 ├── security/
-│   ├── zadarma_security.xml
+│   ├── zadarma_security.xml             # Groups + ir.rule multi-company
 │   └── ir.model.access.csv
-├── static/description/
+├── static/
+│   ├── description/
+│   └── src/scss/zadarma_list.scss       # Row coloring per color_tag
 └── docs/
     ├── ARCHITECTURE.md
     ├── DEPLOYMENT.md
-    └── RUNBOOK.md
+    ├── RUNBOOK.md
+    └── TZ.md                            # Features checklist (✅ / 🔲 / ❌)
 ```
 
 ---
@@ -74,7 +111,7 @@ zadarma-odoo/
 | Підпис | HMAC-SHA1 |
 | Формат запису | MP3 (зберігається як `ir.attachment` постійно) |
 | Автоатрибуція | Внутрішній номер → `res.users.zadarma_extension` |
-| Версія модуля | 17.0.1.6.0 |
+| Версія модуля | 17.0.1.10.0 |
 | Ліцензія | LGPL-3 |
 
 ---
@@ -190,28 +227,32 @@ env['zadarma.sms.message'].create({
 ```
 1. Клієнт дзвонить на +48 XXX XXX XXX (ваш номер Zadarma)
 2. Zadarma АТС маршрутизує дзвінок
-3. POST https://<odoo>/zadarma/webhook (з підписом HMAC-SHA1)
-4. Controller verify_signature() → відхиляє при невірному підписі
-5. Диспетчеризація за типом події:
-   ├── NOTIFY_START:
-   │   ├── Створення zadarma.call (status='ringing')
-   │   ├── Нормалізація телефону → пошук res.partner
-   │   ├── Якщо партнера немає:
-   │   │   └── Створення crm.lead (UTM=phone, призначається за внутрішнім номером)
+3. POST https://<odoo>/zadarma/webhook
+4. Controller _verify_signature_warning() — обчислює обидва варіанти HMAC,
+   логує match/mismatch (warning mode; НЕ блокує запит у v17.0.1.10.0)
+5. Диспетчеризація за типом події (v17.0.1.10.0):
+   ├── NOTIFY_END (вхідний + outbound без internal):
+   │   ├── Визначення direction за довжиною caller_id (≤5 цифр = outbound)
+   │   ├── Нормалізація телефону → пошук res.partner (kw_phone_search SQL)
+   │   ├── _find_existing_lead → відкритий lead для партнера/телефону
+   │   ├── user fallback chain: SIP → partner.user_id → lead.user_id
+   │   ├── Auto-create lead:
+   │   │   ├── не знайдено ні partner ні lead → "Дзвінок: +xxx"
+   │   │   └── answered + partner але без lead → "Розмова: {partner.name}"
+   │   ├── First-call ownership: answered outbound + partner без user_id
+   │   │   → partner.sudo().write({'user_id': user.id})
+   │   ├── Створення zadarma.call (UNIQUE call_id constraint)
+   │   ├── Chatter post на target (lead або partner)
+   │   ├── Missed → mail.activity «Передзвонити» (idempotent via zadarma_call_id)
+   │   └── _compute_color → spam / voicemail / orphan / manager / neutral
    │
-   ├── NOTIFY_ANSWER:
-   │   └── Оновлення дзвінка (status='answered', user_id з внутрішнього номера)
-   │
-   ├── NOTIFY_END:
-   │   ├── Оновлення дзвінка (ended_at, duration_sec, disposition)
-   │   └── Публікація чатер-повідомлення на партнері / ліді
+   ├── NOTIFY_OUT_END (outbound з PBX-internal):
+   │   └── Та сама логіка, з sip = data['internal']
    │
    └── NOTIFY_RECORD:
-       ├── Отримання recording_url з Zadarma API
-       ├── Завантаження байтів MP3
-       ├── Створення ir.attachment (public=False, permanent)
-       └── Прив'язка до call.recording_attachment_id
-       └── Чатер: "Запис доступний"
+       ├── _zadarma_fetch_recording_url(call_id, pbx_call_id) → temporary URL
+       ├── _zadarma_download_recording → ir.attachment (permanent)
+       └── call.write({'recording_url': '/web/content/...'})
 6. Повернення 200 OK
 ```
 

@@ -1,121 +1,193 @@
 # Fayna Zadarma Telephony — Architecture
 
+> Стан: **17.0.1.10.0** (2026-05-26)
+
 ## Призначення
 
-Інтеграція хмарної АТС **Zadarma** з Odoo 17 CRM. Автоматичне логування дзвінків, автозбереження MP3-записів у chatter, click-to-call, SMS через Zadarma API, auto-створення lead з пропущених дзвінків.
+Інтеграція хмарної АТС **Zadarma** з Odoo 17 CRM. Автологування дзвінків, MP3-записи в chatter, click-to-call, SMS, auto-lead, кольорове маркування рядків списку, фільтри як вбудована легенда.
 
 ## Ключові моделі
 
 ### `zadarma.call`
 
-Головна модель — одна запис на дзвінок.
+Головна модель — одна запис на дзвінок. Inherits `mail.thread` + `mail.activity.mixin`.
 
 **Ключові поля:**
-- `call_id` (Char) — Zadarma-side ID дзвінка
-- `direction` (Selection: in / out / internal)
-- `caller_num` / `called_num` — PSTN-номери
-- `caller_partner_id` / `called_partner_id` (Many2one `res.partner`)
-- `lead_id` (Many2one `crm.lead`) — пов'язаний lead (може auto-create)
-- `user_id` (Many2one `res.users`) — власник дзвінка за extension
-- `started_at` / `ended_at` (Datetime)
-- `duration_sec` (Integer)
-- `disposition` (Selection: answered / busy / no_answer / failed)
-- `recording_url` (Char) — URL MP3 у Zadarma
-- `recording_attachment_id` (Many2one `ir.attachment`) — локально збережений MP3
-- `raw_webhook_data` (Text) — raw JSON з webhook (для debug)
+
+| Поле | Тип | Опис |
+|------|-----|------|
+| `call_id` | Char (index, UNIQUE) | Zadarma-side ID дзвінка |
+| `date_start` | Datetime (index) | Початок (UTC, як Zadarma шле) |
+| `phone_number` | Char (index) | Зовнішній номер партнера |
+| `direction` | Selection (index) | `inbound` / `outbound` |
+| `duration` | Integer | Секунди |
+| `duration_display` | Char (compute, stored) | `HH:MM:SS` |
+| `status` | Selection (index) | `answered` / `no answer` / `cancel` / `call failed` / `busy` / `failed` |
+| `partner_id` | Many2one res.partner | Знайдений контакт |
+| `lead_id` | Many2one crm.lead | Зв'язаний lead (auto-create на answered або unknown) |
+| `user_id` | Many2one res.users (index) | Відповідальний менеджер (fallback chain) |
+| `company_id` | Many2one res.company (index) | Для multi-company ir.rule |
+| `recording_url` | Char | URL до permanent `/web/content/{id}` або temporary Zadarma URL |
+| `color` | Integer (compute, stored) | Legacy kanban color, лишається для compatibility |
+| `color_tag` | Selection (compute, stored) | `spam` / `voicemail` / `orphan` / `yurii` / `angelina` / `volodymyr` |
+| `message_main_attachment_id` | Many2one ir.attachment | Від `mail.thread` mixin |
+
+**SQL constraints:**
+- `UNIQUE(call_id)` — PostgreSQL-level dedup між webhook + import flow.
+
+**Indexes** (на додачу до `call_id` / `phone_number`):
+- `date_start` (використовується в `_order`)
+- `status`, `direction`, `user_id`, `partner_id`
 
 ### `zadarma.import` (TransientModel)
 
-Wizard для bulk-import історичних дзвінків через Zadarma Statistics API. Chunk-based з progress і resume.
+Wizard для bulk-import історичних дзвінків через Zadarma Statistics API. Pagination skip/limit=1000, 1s spacing, exp-backoff retry.
+
+### `zadarma.dashboard` (TransientModel)
+
+Modal для перегляду балансів Zadarma + TurboSMS.
+
+### `res.users.zadarma.extension`
+
+N:1 mapping `res.users` ↔ SIP extensions. Один менеджер може мати декілька внутрішніх номерів.
 
 ### Extensions на існуючі Odoo-моделі
 
-- `res.company` (`res_company.py`) — Zadarma credentials (user_key, secret, webhook secret)
-- `res.users` (`res_users.py`) — internal extension per-user
-- `res.partner` (`res_partner.py`) — phone-normalized матчинг
-- `crm.lead` (`partner_lead_ext.py`) — auto-lead творення з пропущених дзвінків, UTM=phone
+- `res.company` (`res_company.py`) — Zadarma credentials (`zadarma_api_key`, `zadarma_api_secret`)
+- `res.users` (`res_users.py`) — legacy SIP extension (читання, для migration)
+- `res.partner` / `crm.lead` (`partner_lead_ext.py`) — `zadarma_call_count` з `@api.depends('zadarma_call_ids')`, smart-button
+- `crm.lead` (`crm_lead.py`) — `action_rematch_orphan` для "Дзвінок: +xxx" zombie-лідів
+- `mail.activity` (`mail_activity.py`) — `zadarma_call_id` back-ref для idempotent missed-call activities
 
 ## Data flow
 
-### Вхідний дзвінок
+### Вхідний / вихідний дзвінок (webhook)
 
 ```
-Client calls +48 XXX XXX XXX
+Клієнт ↔ Zadarma PBX
     │
     ▼
-Zadarma PBX routes → picks up extension (manager)
+POST /zadarma/webhook (Signature header)
     │
     ▼
-Zadarma webhook POST /zadarma/webhook (signed)
-    │ events: NOTIFY_START, NOTIFY_ANSWER, NOTIFY_END, NOTIFY_RECORD
+ZadarmaWebhook controller (controllers/webhook.py):
     │
-    ▼
-ZadarmaController (controllers/main.py):
+    ├── _verify_signature_warning(params)
+    │       обчислює sig_a = base64(hmac_sha1(secret, sorted_params))
+    │       обчислює sig_b = base64(hmac_sha1(secret, md5(sorted_params)))
+    │       логує match/mismatch (warning mode, НЕ блокує)
     │
-    ├── verify signature
-    ├── parse event_type
+    ├── dispatch by event:
     │
-    └── delegate to zadarma.call._handle_webhook_<event>()
-         │
-         ├── NOTIFY_START: create zadarma.call record (status='ringing')
-         │   + identify caller_partner by phone (normalized)
-         │   + if unknown → create crm.lead with UTM=phone
-         │
-         ├── NOTIFY_ANSWER: update status='answered', set user_id by extension
-         │
-         ├── NOTIFY_END: update ended_at, duration_sec, disposition
-         │   + chatter message у partner / lead:
-         │     "Вхідний дзвінок XX хв, manager Y"
-         │
-         └── NOTIFY_RECORD: fetch recording_url з Zadarma API
-             + create ir.attachment з MP3 bytes
-             + link recording_attachment_id
-             + chatter message з player
+    ├── NOTIFY_END (inbound + simple outbound):
+    │   ├── direction = 'outbound' if len(digits(caller_id)) ≤ 5 else 'inbound'
+    │   ├── phone = called_did if outbound else caller_id
+    │   ├── sip = caller_id if outbound (SIP extension)
+    │   ├── partner = _find_partner_by_phone(norm) — kw_phone_cleaned LIKE %suffix%
+    │   ├── user = _find_user_for_sip(sip) — через res.users.zadarma.extension
+    │   ├── lead = _find_existing_lead(partner, norm) — відкритий lead
+    │   │
+    │   ├── Auto-create lead branches:
+    │   │   ├── не знайдено ні partner ні lead → "Дзвінок: +xxx" (з phone)
+    │   │   └── answered + partner + не знайдено lead → "Розмова: {partner.name}"
+    │   │
+    │   ├── User fallback chain:
+    │   │   sip → partner.user_id → lead.user_id
+    │   │
+    │   ├── First-call ownership (answered + outbound):
+    │   │   partner.sudo().write({'user_id': user.id})
+    │   │
+    │   ├── Create zadarma.call (UNIQUE на call_id)
+    │   ├── _compute_color → spam | voicemail | orphan | manager | neutral
+    │   ├── Post chatter на target (lead || partner)
+    │   └── If missed → _create_missed_call_activity (idempotent via zadarma_call_id)
+    │
+    ├── NOTIFY_OUT_END (outbound з PBX-internal):
+    │   └── Та сама логіка з sip = data['internal'], phone = data['destination']
+    │
+    └── NOTIFY_RECORD:
+        ├── _zadarma_fetch_recording_url(call_id, pbx_call_id) → temporary URL
+        ├── _zadarma_download_recording(temp_url) → ir.attachment permanent
+        └── call.write({'recording_url': '/web/content/{id}?download=true'})
+
+Return 'OK'
 ```
 
-### Вихідний дзвінок (click-to-call)
+### Click-to-Call (outbound trigger)
 
 ```
-Manager Y клікає «Подзвонити» у картці res.partner
+Manager натискає кнопку у формі res.partner
     │
     ▼
-Action викликає zadarma.call.make_call(partner_id)
+action_zadarma_call() на res.partner:
+    ├── user_ext = self.env.user → знаходить first extension
+    ├── partner_phone = self.phone normalized з + prefix
+    └── Zadarma GET /v1/request/callback/?from=<ext>&to=<phone>&sip=<ext>
     │
     ▼
-ZadarmaAPI.click_to_call(
-    extension=manager.zadarma_extension,
-    number=partner.phone_normalized
-)
+Zadarma piднімає 2-leg call:
+    1. Ext manager-а (звучить дзвінок у менеджера)
+    2. Після відповіді менеджера → PSTN partner
     │
     ▼
-Zadarma piднімає дзвінок:
-    1. Спочатку дзвонить manager extension
-    2. Після answer — з'єднує з PSTN number
-    │
-    ▼
-Далі — та сама цепочка webhook (NOTIFY_START, ..., NOTIFY_END, NOTIFY_RECORD)
-як вхідний дзвінок, але direction='out'
+Подальша обробка через NOTIFY_OUT_END (як вище).
 ```
 
-### SMS
+### Recording recovery cron
 
-`zadarma.sms.message` модель + method `send_sms(phone, body)`. API — `send_sms_api_v1` Zadarma.
+Zadarma temporary URLs expire за 24h. Cron `cron_recover_missing_recordings` (priority 10, daily) шукає `zadarma.call` записи без permanent attachment + з recent date_start і завантажує MP3.
+
+### Color compute logic
+
+Пріоритет (`_compute_color`):
+
+1. **spam** — `phone.blacklist` match (batch lookup для performance)
+2. **voicemail** — будь-який `status != 'answered'` (cancel / no answer / busy / failed / call failed)
+3. **orphan** — `answered` + порожнє `user_id`
+4. **yurii / angelina / volodymyr** — за `user_id.login` константою (`_USER_LOGIN_*`)
+5. **neutral** — default (color=0, color_tag=False)
+
+## SCSS Asset Bundle
+
+`static/src/scss/zadarma_list.scss` зареєстрований у `__manifest__.py` → `web.assets_backend`. Селектори:
+
+```scss
+tr.o_data_row.text-danger  { background: #ff5252; }   // spam
+tr.o_data_row.text-warning { background: #ffeb3b; }   // missed
+tr.o_data_row.text-muted   { background: #cfd8dc; }   // orphan
+tr.o_data_row.text-info    { background: #4fc3f7; }   // Yurii
+tr.o_data_row.text-success { background: #69f0ae; }   // Angelina
+tr.o_data_row.text-primary { background: #b39ddb; }   // Volodymyr
+```
+
+Селектори намірено unscoped. Bootstrap `decoration-*` атрибути на `<tree>` рівні застосовуються через text-class на `<tr>`.
 
 ## Configuration
 
-`res.company` fields (Settings → Companies → edit):
-- `zadarma_user_key` — API key з my.zadarma.com
-- `zadarma_user_secret` — API secret
-- `zadarma_webhook_secret` — для signature verification
+`res.company` fields (Settings → Companies → Zadarma tab):
+- `zadarma_api_key` — API key з my.zadarma.com
+- `zadarma_api_secret` — API secret (також webhook signature)
 
-`ir.config_parameter`:
-- `zadarma_odoo.auto_create_lead_on_missed` (default True) — чи auto-create lead при missed call з unknown number
+`ir.config_parameter` — поки що не використовується.
 
 ## Security
 
-- Webhook endpoint requires signed request (HMAC-SHA1 з webhook_secret)
-- Credentials зберігаються у `res.company` — доступні тільки admin-group
-- Recording MP3 — `ir.attachment` з ACL як у owner-partner
+- **Webhook endpoint** `/zadarma/webhook` — `auth='public'`, `csrf=False`. HMAC verification у **warning mode** (v17.0.1.10.0) — обчислюється, логується, але НЕ блокує. Enforce mode заплановано.
+- **Credentials** зберігаються у `res.company.zadarma_api_secret` — доступні тільки admin-group.
+- **Recording MP3** — `ir.attachment` з ACL як у власника-партнера.
+- **`ir.rule`** `Zadarma Call — multi-company`: `('|', company_id=False, company_id in company_ids)` global. Existing рядки з NULL company лишаються видимими для всіх.
+- **Groups**: `group_zadarma_user` (extends `base.group_user`), `group_zadarma_admin` (extends user). Admin додані base.user_root + base.user_admin.
+
+## Cron Jobs
+
+| Cron | Priority | Interval | Purpose |
+|------|----------|----------|---------|
+| `ir_cron_recover_missing_recordings` | 10 | 1 day | Завантажити MP3 для дзвінків без permanent attachment (limit 100) |
+| `ir_cron_recover_missing_user_ids` | 20 | 1 day | Backfill `user_id` через SIP (outbound) + partner.user_id (inbound), limit 100 |
+| `ir_cron_rematch_orphan_leads` | 30 | 1 day | Прив'язати «Дзвінок: +xxx» zombie-ліди до пізніше створених партнерів (limit 100) |
+| `ir_cron_rematch_orphan_calls` | 40 | 1 day | Прив'язати zadarma.call без partner до пізніше створених партнерів (limit 200) |
+
+Priority встановлений щоб серіалізувати виконання (нижчий priority = виконується першим). Не дає 4-way burst Zadarma API.
 
 ## Extension points
 
@@ -125,31 +197,42 @@ Zadarma piднімає дзвінок:
 class ZadarmaCallExt(models.Model):
     _inherit = 'zadarma.call'
 
-    def _post_process_call(self):
-        super()._post_process_call()
-        # My custom logic після NOTIFY_END
-        if self.lead_id and self.duration_sec > 300:
-            self.lead_id.write({'probability': 40})  # long call = warm lead
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        for r in records:
+            # My custom logic після створення
+            if r.lead_id and r.duration > 300:
+                r.lead_id.write({'probability': 40})
+        return records
 ```
 
-### Custom recording storage backend
+### Custom color tag
 
-Override `_fetch_recording_bytes(url)` щоб зберігати у S3 замість local ir.attachment.
+Розширити `_compute_color` через inherit з додатковими branches до `super()`.
+
+### Custom recording storage
+
+Override `_zadarma_download_recording(url)` щоб зберігати у S3 замість local `ir.attachment`.
 
 ## Відомі обмеження
 
-- **Rate limit Zadarma API:** ~60 calls/min на інтеграцію. При bulk-import більше — треба chunk 50-60 requests + sleep.
-- **Recording availability:** Zadarma тримає записи 3 місяці безкоштовно. Для permanent — attach до ir.attachment (це і робимо).
-- **Click-to-call works тільки якщо:** у manager внутрішній extension призначений у Zadarma PBX + manager has `zadarma_extension` поле заповнене у Odoo.
+- **Rate limit Zadarma API:** ~60-100 req/min на інтеграцію. Bulk-import + recovery cron мають `_API_CALL_SPACING = 1.0` + exp-backoff. Rate-limit може повертатись як HTTP 200 з body `status=error msg='rate limit'`, не тільки 429 — обробляємо обидва.
+- **Recording availability:** Zadarma тримає записи 3 місяці безкоштовно. Permanent — через attach до `ir.attachment` (це і робимо).
+- **Click-to-call works тільки якщо** у manager-а внутрішній extension призначений у Zadarma PBX + є запис у `res.users.zadarma.extension`.
+- **HMAC enforce TBD** — поки warning mode, security дірка існує до переходу на enforce.
 
-## Планові покращення (roadmap)
+## Roadmap
 
-- **Винести у adapter pattern:** створити `fayna_telephony_base` + rename цього в `fayna_telephony_zadarma`. Див ADR-003.
-- **SIP-ступінь незалежності** через `fayna_telephony_base` — щоб можна було swap на Binotel / Ringostat / Kyivstar без data loss.
+- **HMAC enforce mode** — окремий PR після 1-2 днів прод-логів (`signature OK (variant A|B)` confirmation).
+- **App Store readiness:** `tests/` директорія (pytest unittest), `.po` файли (i18n замість inline UA labels), banner 1280×720, screenshots.
+- **Search refinement:** дата-фільтри ("Сьогодні / Тиждень / Місяць") треба верифікувати domain syntax у Odoo 17.
+- **Винести в adapter pattern:** `fayna_telephony_base` + `fayna_telephony_zadarma` (див ADR-003), щоб swap на Binotel/Ringostat без data loss.
 - **Call analytics dashboard** — conversion rate, avg duration, missed % per manager.
 
 ## Посилання
 
-- Platform ADR-003 — adapter pattern
+- ADR-003 — adapter pattern (fayna-digital-docs, приватне)
 - Zadarma API docs: https://zadarma.com/support/api/
-- Zadarma Webhook: https://my.zadarma.com → Integrations → External systems → Webhooks
+- Zadarma Webhook: my.zadarma.com → Integrations → External systems → Webhooks
+- TZ.md — features checklist у цьому модулі

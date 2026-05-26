@@ -146,18 +146,30 @@
 | Категорія | Функція | Пріоритет |
 |-----------|---------|-----------|
 | Security | HMAC enforce mode (після перевірки прод-логів variant A/B) | 🔴 окремий PR |
-| Security | SIP password ext 105 (leaked на скрін — на боці Zadarma admin) | 🔴 user task |
-| Multi-company | `company_id` на `zadarma.call` + `ir.rule` для record-level security | 🟡 |
-| UX | Search view з фільтрами «Сьогодні», «Пропущені», «Мої» | 🟡 |
-| UX | Group_by статус / менеджер у списку | 🟢 |
 | Hand-off | Партнер.user_id зміна → chatter post + activity новому менеджеру | 🟢 окремий PR (planned) |
 | App Store | `tests/` директорія з unittest | ⚪ |
 | App Store | `.po` файли для i18n (зараз UA inline у label) | ⚪ |
-| App Store | `CHANGELOG.md`, `README.md` | ⚪ |
 | App Store | banner 1280×720, screenshots | ⚪ |
+| Roadmap | Adapter pattern split → fayna_telephony_base + fayna_telephony_zadarma | 🔲 |
+| Roadmap | IVR / голосове привітання UA+PL | 🔲 |
+| Roadmap | Call analytics dashboard | 🔲 |
+
+### Виконано в сесії 2026-05-26 (додатково до основного списку вище)
+
+| PR | Зміст |
+|----|-------|
+| #11 | kanban default view + tree decoration (initial attempt — provedно мало) |
+| #12 | column "Тег" з widget=badge (видалено в PR #14) |
+| #13 | 5 критичних: lambda, @api.depends, user_id fallback, first-call ownership, HMAC warning |
+| #14 | row colors via SCSS asset bundle, drop kanban view |
+| #15 | auto-lead on answered + indexes/UNIQUE/chatter/cron priority/dedup |
+| #16 | search filters + group_by + non-answered → yellow |
+| fix/init-hook-and-mail-inherit | post_init_hook discoverable + ALTER TABLE message_main_attachment_id |
+| fix/multi-company-and-edges | company_id + ir.rule + first-call answered-only |
+| docs/readme-changelog-tz | README + CHANGELOG + ARCHITECTURE + TZ повне оновлення |
 
 ### Версіонування
 
-- Поточна версія прода: **17.0.1.10.0** (2026-05-26 пізно ввечері)
+- Поточна версія прода: **17.0.1.10.0** (2026-05-26)
 - Принцип: одна сесія роботи = один мінорний bump, не кожен PR (memory `feedback_version_bump.md`)
-- Наступний bump → 17.0.1.11.0 при початку нової фази (Phase 2, наприклад IVR)
+- Наступний bump → 17.0.1.11.0 при HMAC enforce або іншому next sprint
