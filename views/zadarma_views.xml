@@ -114,10 +114,92 @@
             </field>
         </record>
 
+        <record id="view_zadarma_call_search" model="ir.ui.view">
+            <field name="name">zadarma.call.search</field>
+            <field name="model">zadarma.call</field>
+            <field name="arch" type="xml">
+                <search string="Пошук дзвінків">
+                    <field name="phone_number"/>
+                    <field name="partner_id"/>
+                    <field name="lead_id"/>
+                    <field name="user_id"/>
+
+                    <!-- Direction -->
+                    <filter name="filter_inbound" string="📥 Вхідний"
+                            domain="[('direction', '=', 'inbound')]"/>
+                    <filter name="filter_outbound" string="📤 Вихідний"
+                            domain="[('direction', '=', 'outbound')]"/>
+                    <separator/>
+
+                    <!-- Status -->
+                    <filter name="filter_answered" string="✅ Відповів"
+                            domain="[('status', '=', 'answered')]"/>
+                    <filter name="filter_cancel" string="✖️ Скасовано"
+                            domain="[('status', '=', 'cancel')]"/>
+                    <filter name="filter_no_answer" string="🔕 Не прийнятий"
+                            domain="[('status', '=', 'no answer')]"/>
+                    <filter name="filter_busy" string="⏳ Зайнято"
+                            domain="[('status', '=', 'busy')]"/>
+                    <filter name="filter_failed" string="⚠️ Невдалий"
+                            domain="[('status', 'in', ('failed', 'call failed'))]"/>
+                    <separator/>
+
+                    <!-- Color-tag categories -->
+                    <filter name="filter_spam" string="🔴 Спам"
+                            domain="[('color_tag', '=', 'spam')]"/>
+                    <filter name="filter_missed" string="🟡 Пропущений"
+                            domain="[('color_tag', '=', 'voicemail')]"/>
+                    <filter name="filter_orphan" string="⚪ Без власника"
+                            domain="[('color_tag', '=', 'orphan')]"/>
+                    <separator/>
+
+                    <!-- Managers -->
+                    <filter name="filter_yurii" string="🟦 Юрій"
+                            domain="[('color_tag', '=', 'yurii')]"/>
+                    <filter name="filter_angelina" string="🟢 Ангеліна"
+                            domain="[('color_tag', '=', 'angelina')]"/>
+                    <filter name="filter_volodymyr" string="🟣 Володимир"
+                            domain="[('color_tag', '=', 'volodymyr')]"/>
+                    <filter name="filter_my_calls" string="👤 Мої дзвінки"
+                            domain="[('user_id', '=', uid)]"/>
+                    <separator/>
+
+                    <!-- Date ranges -->
+                    <filter name="filter_today" string="🗓 Сьогодні"
+                            domain="[('date_start', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0,0,0)).strftime('%Y-%m-%d %H:%M:%S'))]"/>
+                    <filter name="filter_this_week" string="🗓 Цей тиждень"
+                            domain="[('date_start', '&gt;=', (context_today() - relativedelta(days=context_today().weekday())).strftime('%Y-%m-%d'))]"/>
+                    <filter name="filter_this_month" string="🗓 Цей місяць"
+                            domain="[('date_start', '&gt;=', context_today().strftime('%Y-%m-01'))]"/>
+                    <separator/>
+
+                    <!-- Recording -->
+                    <filter name="filter_with_recording" string="🎙 З записом"
+                            domain="[('recording_url', '!=', False)]"/>
+                    <filter name="filter_no_recording" string="🔇 Без запису"
+                            domain="[('recording_url', '=', False)]"/>
+
+                    <group expand="0" string="Групування">
+                        <filter name="group_by_user" string="За менеджером"
+                                context="{'group_by': 'user_id'}"/>
+                        <filter name="group_by_direction" string="За напрямком"
+                                context="{'group_by': 'direction'}"/>
+                        <filter name="group_by_status" string="За статусом"
+                                context="{'group_by': 'status'}"/>
+                        <filter name="group_by_color_tag" string="За тегом (колір)"
+                                context="{'group_by': 'color_tag'}"/>
+                        <filter name="group_by_date" string="За датою"
+                                context="{'group_by': 'date_start:day'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
         <record id="action_zadarma_calls" model="ir.actions.act_window">
             <field name="name">Дзвінки Zadarma</field>
             <field name="res_model">zadarma.call</field>
             <field name="view_mode">tree,form</field>
+            <field name="search_view_id" ref="view_zadarma_call_search"/>
         </record>
 
         <menuitem id="menu_zadarma_root" name="Zadarma" sequence="10" web_icon="zadarma_odoo,static/description/icon.png"/>
