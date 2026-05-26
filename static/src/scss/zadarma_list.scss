@@ -1,0 +1,61 @@
+// Bright row background colors for Zadarma call list view.
+// Standard Odoo `decoration-*` attributes only color the text — we override
+// the full <tr> background here so manager ownership is visible at a glance.
+// Scoped to .o_zadarma_call_list (class on the <tree> element) to avoid
+// leaking into other list views.
+
+.o_zadarma_call_list {
+    // Spam — red
+    tr.text-danger,
+    tr.o_data_row.text-danger {
+        background-color: #fde2e2 !important;
+        color: inherit !important;
+        td { color: #5b1212; }
+        a { color: #5b1212; }
+    }
+
+    // Voicemail / missed — yellow
+    tr.text-warning,
+    tr.o_data_row.text-warning {
+        background-color: #fff4cf !important;
+        color: inherit !important;
+        td { color: #5a4400; }
+        a { color: #5a4400; }
+    }
+
+    // Orphan (answered, no owner) — grey
+    tr.text-muted,
+    tr.o_data_row.text-muted {
+        background-color: #eceff1 !important;
+        color: inherit !important;
+        td { color: #455a64; }
+        a { color: #455a64; }
+    }
+
+    // Юрій — cyan
+    tr.text-info,
+    tr.o_data_row.text-info {
+        background-color: #cfeaf6 !important;
+        color: inherit !important;
+        td { color: #0c4a6e; }
+        a { color: #0c4a6e; }
+    }
+
+    // Ангеліна — green
+    tr.text-success,
+    tr.o_data_row.text-success {
+        background-color: #d4edda !important;
+        color: inherit !important;
+        td { color: #155724; }
+        a { color: #155724; }
+    }
+
+    // Володимир — blue / violet
+    tr.text-primary,
+    tr.o_data_row.text-primary {
+        background-color: #dcd6f7 !important;
+        color: inherit !important;
+        td { color: #2d1b5e; }
+        a { color: #2d1b5e; }
+    }
+}
