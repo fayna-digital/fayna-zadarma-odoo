@@ -5,23 +5,24 @@
             <field name="name">zadarma.call.tree</field>
             <field name="model">zadarma.call</field>
             <field name="arch" type="xml">
-                <tree string="Дзвінки" create="0" edit="0" delete="0" duplicate="0">
+                <tree class="o_zadarma_call_list" string="Дзвінки"
+                      create="0" edit="0" delete="0" duplicate="0"
+                      decoration-danger="color_tag == 'spam'"
+                      decoration-warning="color_tag == 'voicemail'"
+                      decoration-muted="color_tag == 'orphan'"
+                      decoration-info="color_tag == 'yurii'"
+                      decoration-success="color_tag == 'angelina'"
+                      decoration-primary="color_tag == 'volodymyr'">
                     <field name="date_start"/>
                     <field name="phone_number" widget="phone"/>
                     <field name="direction"/>
                     <field name="duration_display"/>
                     <field name="duration" column_invisible="True"/>
                     <field name="status"/>
-                    <field name="color_tag" widget="badge"
-                           decoration-danger="color_tag == 'spam'"
-                           decoration-warning="color_tag == 'voicemail'"
-                           decoration-muted="color_tag == 'orphan'"
-                           decoration-info="color_tag == 'yurii'"
-                           decoration-success="color_tag == 'angelina'"
-                           decoration-primary="color_tag == 'volodymyr'"/>
+                    <field name="user_id"/>
+                    <field name="color_tag" column_invisible="True"/>
                     <field name="partner_id" optional="hide"/>
                     <field name="lead_id" optional="hide"/>
-                    <field name="user_id" optional="hide"/>
                     <field name="recording_url" widget="url" text="Слухати" invisible="not recording_url" optional="hide"/>
                 </tree>
             </field>

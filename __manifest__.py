@@ -46,6 +46,11 @@ Fayna Zadarma Telephony
         'views/zadarma_import_views.xml',
         'views/zadarma_dashboard_views.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'zadarma_odoo/static/src/scss/zadarma_list.scss',
+        ],
+    },
     'installable': True,
     'application': True,
     'post_init_hook': 'post_init_hook',
