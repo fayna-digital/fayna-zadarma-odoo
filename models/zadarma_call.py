@@ -72,14 +72,25 @@ def _is_zadarma_rate_limited(status_code, body):
 class ZadarmaCall(models.Model):
     _name = 'zadarma.call'
     _description = 'Zadarma Call'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'date_start desc'
+    _sql_constraints = [
+        (
+            'call_id_uniq',
+            'UNIQUE(call_id)',
+            'Дзвінок з таким Call ID вже існує.',
+        ),
+    ]
 
     name = fields.Char(string='Заголовок', compute='_compute_name', store=True)
     call_id = fields.Char(string='Call ID', index=True, readonly=True)
-    date_start = fields.Datetime(string='Дата початку', readonly=True)
+    date_start = fields.Datetime(string='Дата початку', readonly=True, index=True)
     phone_number = fields.Char(string='Номер телефону', index=True, readonly=True)
     direction = fields.Selection(
-        [('inbound', 'Вхідний'), ('outbound', 'Вихідний')], string='Тип', readonly=True
+        [('inbound', 'Вхідний'), ('outbound', 'Вихідний')],
+        string='Тип',
+        readonly=True,
+        index=True,
     )
     duration = fields.Integer(string='Тривалість (сек)', readonly=True)
     duration_display = fields.Char(
@@ -96,10 +107,11 @@ class ZadarmaCall(models.Model):
         ],
         string='Статус',
         readonly=True,
+        index=True,
     )
     partner_id = fields.Many2one('res.partner', string='Контакт', readonly=True)
     lead_id = fields.Many2one('crm.lead', string='Лід', readonly=True)
-    user_id = fields.Many2one('res.users', string='Відповідальний', readonly=True)
+    user_id = fields.Many2one('res.users', string='Відповідальний', readonly=True, index=True)
     recording_url = fields.Char(string='Запис розмови', readonly=True)
     color = fields.Integer(
         string='Color Index',
@@ -168,12 +180,10 @@ class ZadarmaCall(models.Model):
                 r.color = _COLOR_SPAM
                 r.color_tag = _TAG_SPAM
                 continue
-            if (
-                r.status == 'cancel'
-                and r.direction == 'inbound'
-                and r.phone_number
-                and _VOICEMAIL_OLD_DID_SUFFIX in re.sub(r'\D', '', r.phone_number)
-            ):
+            # Missed inbound on ANY DID (cancel / no answer) — used to be
+            # voicemail-specific, but per user: пропущений може бути на будь
+            # який номер як і попущений в неробочий час.
+            if r.direction == 'inbound' and r.status in ('cancel', 'no answer'):
                 r.color = _COLOR_VOICEMAIL
                 r.color_tag = _TAG_VOICEMAIL
                 continue
