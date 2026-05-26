@@ -12,7 +12,7 @@
     <span style="font-size:0.82em;color:#888;"><strong style="color:#111;">Рішення:</strong> Fayna Digital для CampScout</span>
     <span style="font-size:0.82em;color:#888;"><strong style="color:#111;">Автор:</strong> <a href="https://fayna.agency" style="color:#20ac41;font-weight:600;text-decoration:none;">Volodymyr Shevchenko</a></span>
     <span style="font-size:0.82em;color:#888;"><strong style="color:#111;">Ліцензія:</strong> LGPL-3</span>
-    <span style="font-size:0.82em;color:#888;"><strong style="color:#111;">Версія:</strong> 17.0.1.6.0</span>
+    <span style="font-size:0.82em;color:#888;"><strong style="color:#111;">Версія:</strong> 17.0.1.10.0</span>
   </div>
 </div>
 
@@ -42,8 +42,8 @@
 
     <div style="flex:1;min-width:240px;border:1px solid #e8e8e8;border-radius:8px;padding:22px;background:#fff;">
       <div style="font-size:1.5em;margin-bottom:8px;">🎯</div>
-      <h4 style="font-size:0.92em;font-weight:700;color:#111;margin:0 0 6px;">Auto-lead з пропущених</h4>
-      <p style="font-size:0.85em;color:#666;margin:0;line-height:1.55;">Пропущений дзвінок з невідомого номера → автоматичний <code style="background:#f4f4f4;border-radius:3px;padding:1px 5px;font-size:0.88em;">crm.lead</code> з UTM=phone.</p>
+      <h4 style="font-size:0.92em;font-weight:700;color:#111;margin:0 0 6px;">Auto-lead</h4>
+      <p style="font-size:0.85em;color:#666;margin:0;line-height:1.55;">Невідомий номер → <code style="background:#f4f4f4;border-radius:3px;padding:1px 5px;font-size:0.88em;">crm.lead</code> «Дзвінок: +xxx». Відповіли + контакт без лідa → «Розмова: {partner.name}».</p>
     </div>
 
     <div style="flex:1;min-width:240px;border:1px solid #e8e8e8;border-radius:8px;padding:22px;background:#fff;">
@@ -54,8 +54,32 @@
 
     <div style="flex:1;min-width:240px;border:1px solid #e8e8e8;border-radius:8px;padding:22px;background:#fff;">
       <div style="font-size:1.5em;margin-bottom:8px;">👤</div>
-      <h4 style="font-size:0.92em;font-weight:700;color:#111;margin:0 0 6px;">Auto-owner detection</h4>
-      <p style="font-size:0.85em;color:#666;margin:0;line-height:1.55;">Маппінг internal extension → <code style="background:#f4f4f4;border-radius:3px;padding:1px 5px;font-size:0.88em;">res.users</code>: автоматично визначає, хто з менеджерів вів розмову.</p>
+      <h4 style="font-size:0.92em;font-weight:700;color:#111;margin:0 0 6px;">Auto-owner + fallback</h4>
+      <p style="font-size:0.85em;color:#666;margin:0;line-height:1.55;">SIP extension → <code style="background:#f4f4f4;border-radius:3px;padding:1px 5px;font-size:0.88em;">res.users</code>. Якщо SIP немає (пропущений) → fallback на <code style="background:#f4f4f4;border-radius:3px;padding:1px 5px;font-size:0.88em;">partner.user_id</code> → <code style="background:#f4f4f4;border-radius:3px;padding:1px 5px;font-size:0.88em;">lead.user_id</code>. First-call ownership на answered outbound.</p>
+    </div>
+
+    <div style="flex:1;min-width:240px;border:1px solid #e8e8e8;border-radius:8px;padding:22px;background:#fff;">
+      <div style="font-size:1.5em;margin-bottom:8px;">🎨</div>
+      <h4 style="font-size:0.92em;font-weight:700;color:#111;margin:0 0 6px;">Кольоровий список</h4>
+      <p style="font-size:0.85em;color:#666;margin:0;line-height:1.55;">Рядок зафарбований за тегом: 🔴 спам / 🟡 пропущений / ⚪ без власника / кольори менеджерів. SCSS asset bundle.</p>
+    </div>
+
+    <div style="flex:1;min-width:240px;border:1px solid #e8e8e8;border-radius:8px;padding:22px;background:#fff;">
+      <div style="font-size:1.5em;margin-bottom:8px;">🔍</div>
+      <h4 style="font-size:0.92em;font-weight:700;color:#111;margin:0 0 6px;">Фільтри + Group By</h4>
+      <p style="font-size:0.85em;color:#666;margin:0;line-height:1.55;">17+ search filters (напрямок, статус, категорія, менеджер, дата, мої дзвінки, запис) як вбудована легенда + 5 group_by опцій.</p>
+    </div>
+
+    <div style="flex:1;min-width:240px;border:1px solid #e8e8e8;border-radius:8px;padding:22px;background:#fff;">
+      <div style="font-size:1.5em;margin-bottom:8px;">🔐</div>
+      <h4 style="font-size:0.92em;font-weight:700;color:#111;margin:0 0 6px;">HMAC + Multi-company</h4>
+      <p style="font-size:0.85em;color:#666;margin:0;line-height:1.55;">HMAC-SHA1 verification webhook (warning mode → enforce). <code style="background:#f4f4f4;border-radius:3px;padding:1px 5px;font-size:0.88em;">company_id</code> + <code style="background:#f4f4f4;border-radius:3px;padding:1px 5px;font-size:0.88em;">ir.rule</code> для multi-company.</p>
+    </div>
+
+    <div style="flex:1;min-width:240px;border:1px solid #e8e8e8;border-radius:8px;padding:22px;background:#fff;">
+      <div style="font-size:1.5em;margin-bottom:8px;">💬</div>
+      <h4 style="font-size:0.92em;font-weight:700;color:#111;margin:0 0 6px;">Chatter + activities</h4>
+      <p style="font-size:0.85em;color:#666;margin:0;line-height:1.55;"><code style="background:#f4f4f4;border-radius:3px;padding:1px 5px;font-size:0.88em;">mail.thread</code> + <code style="background:#f4f4f4;border-radius:3px;padding:1px 5px;font-size:0.88em;">mail.activity.mixin</code> на формі дзвінка. Пропущений → idempotent activity «Передзвонити».</p>
     </div>
 
     <div style="flex:1;min-width:240px;border:1px solid #e8e8e8;border-radius:8px;padding:22px;background:#fff;">
@@ -81,7 +105,7 @@
 
     <div style="display:flex;gap:18px;padding:18px 0;border-bottom:1px solid #ebebeb;">
       <div style="width:30px;height:30px;min-width:30px;border-radius:50%;background:#20ac41;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.82em;font-weight:800;margin-top:2px;">1</div>
-      <div><h5 style="font-size:0.92em;font-weight:700;color:#111;margin:0 0 4px;">Zadarma отримує дзвінок</h5><p style="font-size:0.85em;color:#666;margin:0;">На номер CampScout → Zadarma PBX → webhook POST на <code style="background:#f4f4f4;border-radius:3px;padding:1px 5px;font-size:0.88em;">/zadarma/webhook</code> (NOTIFY_START, NOTIFY_END, NOTIFY_RECORD).</p></div>
+      <div><h5 style="font-size:0.92em;font-weight:700;color:#111;margin:0 0 4px;">Zadarma отримує дзвінок</h5><p style="font-size:0.85em;color:#666;margin:0;">На номер CampScout → Zadarma PBX → webhook POST на <code style="background:#f4f4f4;border-radius:3px;padding:1px 5px;font-size:0.88em;">/zadarma/webhook</code> (NOTIFY_END, NOTIFY_OUT_END, NOTIFY_RECORD) з HMAC підписом.</p></div>
     </div>
 
     <div style="display:flex;gap:18px;padding:18px 0;border-bottom:1px solid #ebebeb;">
@@ -131,7 +155,7 @@
   <div style="font-size:0.85em;color:#555;">
     Автор: <strong style="color:#111;">Volodymyr Shevchenko</strong> · <a href="https://fayna.agency" style="color:#20ac41;text-decoration:none;font-weight:600;">Fayna Digital</a> · для <a href="https://campscout.eu" style="color:#20ac41;text-decoration:none;">CampScout</a>
   </div>
-  <div style="background:#111;color:#fff;font-size:0.75em;font-weight:700;padding:3px 10px;border-radius:4px;letter-spacing:0.5px;">v17.0.1.6.0</div>
+  <div style="background:#111;color:#fff;font-size:0.75em;font-weight:700;padding:3px 10px;border-radius:4px;letter-spacing:0.5px;">v17.0.1.10.0</div>
 </div>
 
 </body>
