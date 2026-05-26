@@ -1,61 +1,49 @@
 // Bright row background colors for Zadarma call list view.
-// Standard Odoo `decoration-*` attributes only color the text — we override
-// the full <tr> background here so manager ownership is visible at a glance.
-// Scoped to .o_zadarma_call_list (class on the <tree> element) to avoid
-// leaking into other list views.
+//
+// Selectors are intentionally UNSCOPED — they apply to any backend list row
+// with the matching `decoration-*` Bootstrap text class. CampScout backend
+// does not use these decoration variants on other models' rows, so leak risk
+// is acceptable in exchange for guaranteed match (no dependence on a custom
+// class attribute being preserved by the list renderer).
 
-.o_zadarma_call_list {
-    // Spam — red
-    tr.text-danger,
-    tr.o_data_row.text-danger {
-        background-color: #fde2e2 !important;
-        color: inherit !important;
-        td { color: #5b1212; }
-        a { color: #5b1212; }
-    }
+// Spam — red
+.o_list_renderer tr.o_data_row.text-danger {
+    background-color: #ff5252 !important;
+    color: #fff !important;
+    td, a { color: #fff !important; }
+}
 
-    // Voicemail / missed — yellow
-    tr.text-warning,
-    tr.o_data_row.text-warning {
-        background-color: #fff4cf !important;
-        color: inherit !important;
-        td { color: #5a4400; }
-        a { color: #5a4400; }
-    }
+// Missed / voicemail — yellow
+.o_list_renderer tr.o_data_row.text-warning {
+    background-color: #ffeb3b !important;
+    color: #5a4400 !important;
+    td, a { color: #5a4400 !important; }
+}
 
-    // Orphan (answered, no owner) — grey
-    tr.text-muted,
-    tr.o_data_row.text-muted {
-        background-color: #eceff1 !important;
-        color: inherit !important;
-        td { color: #455a64; }
-        a { color: #455a64; }
-    }
+// Orphan (answered, no owner) — grey
+.o_list_renderer tr.o_data_row.text-muted {
+    background-color: #cfd8dc !important;
+    color: #263238 !important;
+    td, a { color: #263238 !important; }
+}
 
-    // Юрій — cyan
-    tr.text-info,
-    tr.o_data_row.text-info {
-        background-color: #cfeaf6 !important;
-        color: inherit !important;
-        td { color: #0c4a6e; }
-        a { color: #0c4a6e; }
-    }
+// Юрій — cyan
+.o_list_renderer tr.o_data_row.text-info {
+    background-color: #4fc3f7 !important;
+    color: #01579b !important;
+    td, a { color: #01579b !important; }
+}
 
-    // Ангеліна — green
-    tr.text-success,
-    tr.o_data_row.text-success {
-        background-color: #d4edda !important;
-        color: inherit !important;
-        td { color: #155724; }
-        a { color: #155724; }
-    }
+// Ангеліна — green
+.o_list_renderer tr.o_data_row.text-success {
+    background-color: #69f0ae !important;
+    color: #1b5e20 !important;
+    td, a { color: #1b5e20 !important; }
+}
 
-    // Володимир — blue / violet
-    tr.text-primary,
-    tr.o_data_row.text-primary {
-        background-color: #dcd6f7 !important;
-        color: inherit !important;
-        td { color: #2d1b5e; }
-        a { color: #2d1b5e; }
-    }
+// Володимир — blue / violet
+.o_list_renderer tr.o_data_row.text-primary {
+    background-color: #b39ddb !important;
+    color: #311b92 !important;
+    td, a { color: #311b92 !important; }
 }
