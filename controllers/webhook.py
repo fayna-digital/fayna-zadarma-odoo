@@ -1,3 +1,6 @@
+import base64
+import hashlib
+import hmac
 import logging
 import re
 from datetime import timedelta
@@ -12,6 +15,10 @@ INTERNAL_NUMBER_MAX_LENGTH = 5
 # Fallback assignee for missed-call activity if partner.user_id is unset.
 _MISSED_CALL_FALLBACK_LOGIN = 'yakovy1971@gmail.com'
 
+# Possible HTTP headers Zadarma uses for the HMAC signature on different
+# webhook versions — checked in order.
+_SIGNATURE_HEADERS = ('Signature', 'X-Signature', 'Zadarma-Signature')
+
 
 class ZadarmaWebhook(http.Controller):
     @http.route('/zadarma/webhook', type='http', auth='public', methods=['GET', 'POST'], csrf=False)
@@ -19,6 +26,14 @@ class ZadarmaWebhook(http.Controller):
         params = request.params
         if request.httprequest.method == 'GET' and params.get('zd_echo'):
             return params.get('zd_echo')
+
+        # HMAC verification — WARNING MODE: log mismatch but do not reject.
+        # Enforcement is a follow-up PR once production logs confirm which
+        # variant Zadarma sends consistently.
+        try:
+            self._verify_signature_warning(params)
+        except Exception:
+            _logger.exception('Zadarma webhook: signature verification error (non-blocking)')
 
         _logger.info(
             'Zadarma webhook received: event=%s, params=%s', params.get('event'), dict(params)
@@ -36,6 +51,63 @@ class ZadarmaWebhook(http.Controller):
             _logger.error('Zadarma webhook processing error: %s', str(e))
 
         return 'OK'
+
+    def _verify_signature_warning(self, params):
+        """Compute Zadarma webhook signature in two known variants and log
+        which (if any) matches the incoming Signature header.
+
+        Variant A: base64(hmac_sha1(secret, sorted_params_string))
+        Variant B: base64(hmac_sha1(secret, md5_hex(sorted_params_string)))
+
+        Both are documented across different versions of Zadarma docs; one
+        prod webhook will match exactly one. Does NOT raise — observation only.
+        """
+        signature = None
+        for header_name in _SIGNATURE_HEADERS:
+            signature = request.httprequest.headers.get(header_name)
+            if signature:
+                break
+        if not signature:
+            _logger.warning(
+                'Zadarma webhook: no Signature header (event=%s, ip=%s)',
+                params.get('event'),
+                request.httprequest.remote_addr,
+            )
+            return
+
+        company = (
+            request.env['res.company'].sudo().search([('zadarma_api_secret', '!=', False)], limit=1)
+        )
+        secret = company.zadarma_api_secret if company else None
+        if not secret:
+            _logger.warning('Zadarma webhook: no API secret configured — cannot verify signature')
+            return
+
+        sorted_string = '&'.join(
+            f'{k}={v}' for k, v in sorted(params.items()) if k.lower() not in ('signature',)
+        )
+        sig_a = base64.b64encode(
+            hmac.new(secret.encode(), sorted_string.encode(), hashlib.sha1).digest()
+        ).decode()
+        md5_hex = hashlib.md5(sorted_string.encode(), usedforsecurity=False).hexdigest()
+        sig_b = base64.b64encode(
+            hmac.new(secret.encode(), md5_hex.encode(), hashlib.sha1).digest()
+        ).decode()
+
+        if hmac.compare_digest(sig_a, signature):
+            _logger.info('Zadarma webhook: signature OK (variant A)')
+        elif hmac.compare_digest(sig_b, signature):
+            _logger.info('Zadarma webhook: signature OK (variant B)')
+        else:
+            _logger.warning(
+                'Zadarma webhook: signature MISMATCH (event=%s, ip=%s, got=%s..., '
+                'expected A=%s... B=%s...)',
+                params.get('event'),
+                request.httprequest.remote_addr,
+                signature[:8],
+                sig_a[:8],
+                sig_b[:8],
+            )
 
     def _normalize_phone(self, phone):
         if not phone:
@@ -211,6 +283,19 @@ class ZadarmaWebhook(http.Controller):
                 )
             )
 
+        # Fallback chain when SIP lookup did not yield a user (inbound no-answer
+        # = missed call → assign to the contact's salesperson so they see it).
+        if not user:
+            if partner and partner.user_id:
+                user = partner.user_id
+            elif lead and lead.user_id:
+                user = lead.user_id
+
+        # First-call ownership: outbound call with known user but partner without
+        # salesperson → assign the calling manager as the partner's owner.
+        if user and partner and not partner.user_id and direction == 'outbound':
+            partner.sudo().write({'user_id': user.id})
+
         duration = int(data.get('duration', 0))
         zcall = (
             env['zadarma.call']
@@ -276,6 +361,19 @@ class ZadarmaWebhook(http.Controller):
         user = self._find_user_by_sip(sip)
 
         lead = self._find_existing_lead(env, partner, phone)
+
+        # Fallback chain — outbound NOTIFY_OUT_END almost always has SIP, but
+        # keep the same logic for symmetry with NOTIFY_END handler.
+        if not user:
+            if partner and partner.user_id:
+                user = partner.user_id
+            elif lead and lead.user_id:
+                user = lead.user_id
+
+        # First-call ownership: outbound with known user but partner has no
+        # salesperson → assign caller as owner.
+        if user and partner and not partner.user_id:
+            partner.sudo().write({'user_id': user.id})
 
         duration = int(data.get('duration', 0))
         zcall = (

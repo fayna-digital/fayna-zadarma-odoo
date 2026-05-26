@@ -653,6 +653,52 @@ class ZadarmaCall(models.Model):
         _logger.info('Zadarma cron: %d candidates for user_id backfill', len(candidates))
         candidates.action_recover_user_id()
 
+        # Inbound (no SIP from Zadarma) + missed outbound → fall back to the
+        # contact's salesperson so missed-call activities go to the right owner.
+        inbound_candidates = self.sudo().search(
+            [
+                ('user_id', '=', False),
+                '|',
+                ('partner_id.user_id', '!=', False),
+                ('lead_id.user_id', '!=', False),
+                ('date_start', '>=', cutoff),
+            ],
+            order='date_start desc',
+            limit=limit,
+        )
+        _logger.info(
+            'Zadarma cron: %d candidates for partner.user_id fallback', len(inbound_candidates)
+        )
+        inbound_candidates.action_backfill_user_id_from_partner()
+
+    def action_backfill_user_id_from_partner(self):
+        """Backfill user_id from partner.user_id (or lead.user_id) for calls
+        without an owner. Used for inbound no-answer/cancel where Zadarma
+        provides no SIP — the contact's salesperson should still see the
+        missed call.
+        """
+        updated = 0
+        for call in self:
+            if call.user_id:
+                continue
+            user = False
+            if call.partner_id and call.partner_id.user_id:
+                user = call.partner_id.user_id
+            elif call.lead_id and call.lead_id.user_id:
+                user = call.lead_id.user_id
+            if user:
+                call.sudo().write({'user_id': user.id})
+                updated += 1
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Zadarma',
+                'message': f'Backfill з partner.user_id: {updated} з {len(self)}',
+                'sticky': False,
+            },
+        }
+
     # --- Orphan partner re-match (PR #6) -----------------------------------
     # `zadarma.call` запис може опинитися без partner_id, якщо webhook
     # відпрацював коли клієнт ще не був контактом у БД. Пізніше партнера
