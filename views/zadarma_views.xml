@@ -8,7 +8,10 @@
                 <tree string="Дзвінки" create="0" edit="0" delete="0" duplicate="0"
                       decoration-danger="color == 1"
                       decoration-warning="color == 3"
-                      decoration-muted="color == 5">
+                      decoration-muted="color == 5"
+                      decoration-info="color == 4"
+                      decoration-primary="color == 8"
+                      decoration-success="color == 10">
                     <field name="date_start"/>
                     <field name="phone_number" widget="phone"/>
                     <field name="direction"/>
@@ -152,8 +155,8 @@
         <record id="action_zadarma_calls" model="ir.actions.act_window">
             <field name="name">Дзвінки Zadarma</field>
             <field name="res_model">zadarma.call</field>
-            <field name="view_mode">tree,kanban,form</field>
-            <field name="view_id" ref="view_zadarma_call_tree"/>
+            <field name="view_mode">kanban,tree,form</field>
+            <field name="view_id" ref="view_zadarma_call_kanban"/>
         </record>
 
         <menuitem id="menu_zadarma_root" name="Zadarma" sequence="10" web_icon="zadarma_odoo,static/description/icon.png"/>
