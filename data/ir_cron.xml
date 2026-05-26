@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="1">
+        <!-- Crons are staggered via priority (lower = runs first) so all four
+             never hit Zadarma API simultaneously when triggered in the same
+             scheduler tick. Each cron has its own internal API spacing. -->
         <record id="ir_cron_recover_missing_recordings" model="ir.cron">
             <field name="name">Zadarma: Recover missing call recordings</field>
             <field name="model_id" ref="model_zadarma_call"/>
@@ -11,6 +14,7 @@
             <field name="numbercall">-1</field>
             <field name="doall" eval="False"/>
             <field name="active" eval="True"/>
+            <field name="priority">10</field>
         </record>
 
         <record id="ir_cron_recover_missing_user_ids" model="ir.cron">
@@ -23,6 +27,7 @@
             <field name="numbercall">-1</field>
             <field name="doall" eval="False"/>
             <field name="active" eval="True"/>
+            <field name="priority">20</field>
         </record>
 
         <record id="ir_cron_rematch_orphan_leads" model="ir.cron">
@@ -35,6 +40,7 @@
             <field name="numbercall">-1</field>
             <field name="doall" eval="False"/>
             <field name="active" eval="True"/>
+            <field name="priority">30</field>
         </record>
 
         <record id="ir_cron_rematch_orphan_calls" model="ir.cron">
@@ -47,6 +53,7 @@
             <field name="numbercall">-1</field>
             <field name="doall" eval="False"/>
             <field name="active" eval="True"/>
+            <field name="priority">40</field>
         </record>
     </data>
 </odoo>

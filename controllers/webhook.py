@@ -110,44 +110,12 @@ class ZadarmaWebhook(http.Controller):
             )
 
     def _normalize_phone(self, phone):
-        if not phone:
-            return False
-        return re.sub(r'\D', '', str(phone))
+        """Delegate to shared canonical helper on zadarma.call model."""
+        return request.env['zadarma.call']._normalize_phone(phone)
 
     def _find_partner(self, norm_phone):
-        if not norm_phone:
-            return request.env['res.partner'].sudo().browse()
-        suffix = norm_phone[-9:]
-        # Use kw_phone_cleaned / kw_mobile_cleaned (digits only, indexed)
-        # from kw_phone_search module, with regexp fallback for unindexed rows.
-        # Include archived partners (active=false) — call must link to existing
-        # contact even if archived; manager gets activity to unarchive.
-        request.env.cr.execute(
-            """
-            SELECT id, active FROM res_partner
-            WHERE (
-                kw_phone_cleaned LIKE %s
-                OR kw_mobile_cleaned LIKE %s
-                OR regexp_replace(COALESCE(phone,''), '[^0-9]', '', 'g') LIKE %s
-                OR regexp_replace(COALESCE(mobile,''), '[^0-9]', '', 'g') LIKE %s
-              )
-            ORDER BY
-                active DESC,
-                (CASE WHEN name ~ '^[0-9 +().-]+$' THEN 1 ELSE 0 END) ASC,
-                id ASC
-            LIMIT 1
-        """,
-            [f'%{suffix}', f'%{suffix}', f'%{suffix}', f'%{suffix}'],
-        )
-        row = request.env.cr.fetchone()
-        if not row:
-            return request.env['res.partner'].sudo().browse()
-        partner_id, is_active = row
-        if not is_active:
-            _logger.warning(
-                'Zadarma: matched ARCHIVED partner id=%s for phone suffix %s', partner_id, suffix
-            )
-        return request.env['res.partner'].sudo().browse(partner_id)
+        """Delegate to shared helper on zadarma.call model."""
+        return request.env['zadarma.call']._find_partner_by_phone(norm_phone)
 
     def _find_existing_lead(self, env, partner, norm_phone):
         """Delegate to shared helper on zadarma.call model."""
@@ -269,6 +237,7 @@ class ZadarmaWebhook(http.Controller):
         user = self._find_user_by_sip(sip) if sip else env['res.users'].sudo().browse()
 
         lead = self._find_existing_lead(env, partner, norm_phone)
+        is_answered = data.get('disposition') == 'answered'
 
         if not partner and not lead:
             lead = (
@@ -278,6 +247,20 @@ class ZadarmaWebhook(http.Controller):
                     {
                         'name': f'Дзвінок: {phone}',
                         'contact_name': phone,
+                        'phone': phone,
+                    }
+                )
+            )
+        elif is_answered and partner and not lead:
+            # Answered call with a known partner but no open lead → create one
+            # so the conversation outcome is tracked in CRM, not lost.
+            lead = (
+                env['crm.lead']
+                .sudo()
+                .create(
+                    {
+                        'name': f'Розмова: {partner.name}',
+                        'partner_id': partner.id,
                         'phone': phone,
                     }
                 )
@@ -361,6 +344,22 @@ class ZadarmaWebhook(http.Controller):
         user = self._find_user_by_sip(sip)
 
         lead = self._find_existing_lead(env, partner, phone)
+        is_answered = data.get('disposition') == 'answered'
+
+        # Auto-create lead on answered outbound when we have a partner but no
+        # open lead — the conversation should leave a trace in CRM.
+        if is_answered and partner and not lead:
+            lead = (
+                env['crm.lead']
+                .sudo()
+                .create(
+                    {
+                        'name': f'Розмова: {partner.name}',
+                        'partner_id': partner.id,
+                        'phone': phone,
+                    }
+                )
+            )
 
         # Fallback chain — outbound NOTIFY_OUT_END almost always has SIP, but
         # keep the same logic for symmetry with NOTIFY_END handler.
