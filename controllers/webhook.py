@@ -274,9 +274,9 @@ class ZadarmaWebhook(http.Controller):
             elif lead and lead.user_id:
                 user = lead.user_id
 
-        # First-call ownership: outbound call with known user but partner without
-        # salesperson → assign the calling manager as the partner's owner.
-        if user and partner and not partner.user_id and direction == 'outbound':
+        # First-call ownership: only on ANSWERED outbound — a brief no-answer
+        # attempt should not assign the dialing manager as the partner's owner.
+        if is_answered and user and partner and not partner.user_id and direction == 'outbound':
             partner.sudo().write({'user_id': user.id})
 
         duration = int(data.get('duration', 0))
@@ -369,9 +369,9 @@ class ZadarmaWebhook(http.Controller):
             elif lead and lead.user_id:
                 user = lead.user_id
 
-        # First-call ownership: outbound with known user but partner has no
-        # salesperson → assign caller as owner.
-        if user and partner and not partner.user_id:
+        # First-call ownership: only on ANSWERED outbound — a brief no-answer
+        # attempt should not assign the dialing manager as the partner's owner.
+        if is_answered and user and partner and not partner.user_id:
             partner.sudo().write({'user_id': user.id})
 
         duration = int(data.get('duration', 0))

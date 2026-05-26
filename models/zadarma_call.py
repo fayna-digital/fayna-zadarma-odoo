@@ -112,6 +112,13 @@ class ZadarmaCall(models.Model):
     partner_id = fields.Many2one('res.partner', string='Контакт', readonly=True)
     lead_id = fields.Many2one('crm.lead', string='Лід', readonly=True)
     user_id = fields.Many2one('res.users', string='Відповідальний', readonly=True, index=True)
+    company_id = fields.Many2one(
+        'res.company',
+        string='Компанія',
+        default=lambda self: self.env.company,
+        index=True,
+        readonly=True,
+    )
     recording_url = fields.Char(string='Запис розмови', readonly=True)
     color = fields.Integer(
         string='Color Index',
