@@ -24,7 +24,7 @@ class ZadarmaImport(models.TransientModel):
     date_from = fields.Date(
         string='Від', required=True, default=lambda self: fields.Date.today() - timedelta(days=30)
     )
-    date_to = fields.Date(string='До', required=True, default=fields.Date.today)
+    date_to = fields.Date(string='До', required=True, default=lambda self: fields.Date.today())
     result_message = fields.Text(string='Результат', readonly=True)
 
     def _zadarma_get(self, method, params):

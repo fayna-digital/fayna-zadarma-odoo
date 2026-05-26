@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class ResPartner(models.Model):
@@ -7,6 +7,7 @@ class ResPartner(models.Model):
     zadarma_call_ids = fields.One2many('zadarma.call', 'partner_id', string='Zadarma Calls')
     zadarma_call_count = fields.Integer(compute='_compute_zadarma_call_count')
 
+    @api.depends('zadarma_call_ids')
     def _compute_zadarma_call_count(self):
         for record in self:
             record.zadarma_call_count = len(record.zadarma_call_ids)
@@ -30,6 +31,7 @@ class CrmLead(models.Model):
     zadarma_call_ids = fields.One2many('zadarma.call', 'lead_id', string='Zadarma Calls')
     zadarma_call_count = fields.Integer(compute='_compute_zadarma_call_count')
 
+    @api.depends('zadarma_call_ids')
     def _compute_zadarma_call_count(self):
         for record in self:
             record.zadarma_call_count = len(record.zadarma_call_ids)
