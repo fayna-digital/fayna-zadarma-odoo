@@ -1,6 +1,6 @@
 {
     'name': 'Fayna Zadarma Telephony',
-    'version': '17.0.1.10.0',
+    'version': '17.0.1.11.0',
     'category': 'CRM',
     'summary': 'Fayna Digital — інтеграція хмарної АТС Zadarma з Odoo CRM: автозбереження дзвінків, chatter, SMS, аналітика',
     'description': """

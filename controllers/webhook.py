@@ -177,7 +177,7 @@ class ZadarmaWebhook(http.Controller):
                     f'дзвінок (тривалість {zcall.duration or 0}с). '
                     f'Запис: {zcall.recording_url or "—"}'
                 ),
-                'date_deadline': fields.Date.context_today(self) + timedelta(days=1),
+                'date_deadline': fields.Date.context_today(env.user) + timedelta(days=1),
                 'zadarma_call_id': zcall.id,
             }
         )

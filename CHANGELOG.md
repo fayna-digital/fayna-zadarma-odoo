@@ -4,6 +4,12 @@
 
 ---
 
+## [17.0.1.11.0] — 2026-06-01
+
+### Fixed
+
+- **Webhook: пропущений дзвінок не створював задачу «Передзвонити».** У `_create_missed_call_activity` (`controllers/webhook.py`) виклик `fields.Date.context_today(self)` падав з `AttributeError: 'ZadarmaWebhook' object has no attribute '_context'` (self = контролер, не recordset). Замінено на `context_today(env.user)`. Виявлено в прод-логах 2026-06-01.
+
 ## [17.0.1.10.0] — 2026-05-26
 
 Велика сесія аудиту + фіксів. Один bump на ~10 PRs (memory `feedback_version_bump.md`).
