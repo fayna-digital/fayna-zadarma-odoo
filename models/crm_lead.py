@@ -111,6 +111,23 @@ class CrmLead(models.Model):
             },
         }
 
+    def merge_opportunity(self, *args, **kwargs):
+        """Reassign zadarma.call records to winner before Odoo deletes loser leads."""
+        if len(self) > 1:
+            sorted_leads = self._sort_by_confidence_level(reverse=True)
+            winner = sorted_leads[0]
+            losers = self - winner
+            calls = self.env['zadarma.call'].sudo().search([('lead_id', 'in', losers.ids)])
+            if calls:
+                _logger.info(
+                    'Zadarma: переносимо %d call(s) %s → lead %s перед злиттям',
+                    len(calls),
+                    losers.ids,
+                    winner.id,
+                )
+                calls.write({'lead_id': winner.id})
+        return super().merge_opportunity(*args, **kwargs)
+
     @api.model
     def cron_rematch_orphan_leads(self, days=30, limit=100):
         """Scheduled: rematch zombie 'Дзвінок:' leads to partners + smart merge."""

@@ -4,7 +4,7 @@
 
 Інтеграція хмарної АТС Zadarma з Odoo 17 CRM (CampScout). Автологування дзвінків, MP3-записи у chatter, click-to-call, SMS, auto-lead при пропущеному дзвінку.
 
-**Версія:** `17.0.1.11.0` | Odoo 17 Community + Enterprise
+**Версія:** `17.0.1.13.0` | Odoo 17 Community + Enterprise
 
 ## Ключові файли
 
@@ -42,9 +42,9 @@ ssh prod 'cd /opt/odoo/addons/zadarma-odoo && git pull && sudo systemctl restart
 ### ✅ Bug (recording в chatter) (FIXED 17.0.1.12.0)
 `_process_notify_record` тепер постить «📎 Запис розмови» в чатер ліда/партнера після завантаження MP3.
 
-### 🔲 Bug G — merge lead обнуляє lead_id (ВІДКРИТИЙ)
+### ✅ Bug G — merge lead обнуляє lead_id (FIXED 17.0.1.13.0)
 При злитті лідів `zadarma.call.lead_id` → NULL (ondelete='set null').
-**Fix:** Override `crm.lead._merge_opportunity` → перенести `zadarma.call` записи на winner lead.
+**Fix:** Override `crm.lead.merge_opportunity` у `crm_lead.py` → перед `super()` переносимо `zadarma.call` записи на winner lead.
 
 ### 🔲 Multi-ext mapping (ВІДКРИТИЙ)
 Volodymyr: ext 100+103, Anhelina: ext 104+105 — потрібна One2many `res.users.zadarma.extension`.
