@@ -431,3 +431,12 @@ class ZadarmaWebhook(http.Controller):
         if permanent:
             call.sudo().write({'recording_url': permanent})
             _logger.info('Zadarma: Saved recording for call %s', pbx_call_id)
+            chatter_target = call.lead_id or call.partner_id
+            if chatter_target:
+                poster_uid = call.user_id.id if call.user_id else SUPERUSER_ID
+                chatter_target.with_user(poster_uid).message_post(
+                    body=Markup(
+                        '<b>📎 Запис розмови:</b> <a href="{url}">Слухати запис</a>'
+                    ).format(url=permanent),
+                    subtype_xmlid='mail.mt_note',
+                )
