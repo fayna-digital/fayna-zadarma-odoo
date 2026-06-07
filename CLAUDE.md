@@ -1,5 +1,8 @@
 # Fayna Zadarma Telephony — CLAUDE.md
 
+> 🚫 **#4ZONES — НІКОЛИ не працювати напряму на сервері.** Локально → GitHub (push) → staging → prod (pull). Жодних правок файлів/скриптів на сервері. Git — єдине джерело правди. ([[meta/golden-rules-developer]] #3)
+> **Що** будуємо → [docs/TZ.md](docs/TZ.md) (6 областей за REPO_STANDARD).
+
 ## Призначення
 
 Інтеграція хмарної АТС Zadarma з Odoo 17 CRM (CampScout). Автологування дзвінків, MP3-записи у chatter, click-to-call, SMS, auto-lead при пропущеному дзвінку.
@@ -46,12 +49,18 @@ ssh prod 'cd /opt/odoo/addons/zadarma-odoo && git pull && sudo systemctl restart
 При злитті лідів `zadarma.call.lead_id` → NULL (ondelete='set null').
 **Fix:** Override `crm.lead.merge_opportunity` у `crm_lead.py` → перед `super()` переносимо `zadarma.call` записи на winner lead.
 
-### 🔲 Multi-ext mapping (ВІДКРИТИЙ)
-Volodymyr: ext 100+103, Anhelina: ext 104+105 — потрібна One2many `res.users.zadarma.extension`.
+### ✅ Multi-ext mapping (FIXED — дані в БД, код з 17.0.1.8.0)
+Volodymyr: 100 (primary) + 103 Mobile | Anhelina: 105 (primary) + 104 Mobile | Iryna: 102 | Юрій: 101.
+Модель `res.users.zadarma.extension`, `_find_user_for_sip` шукає через неї. Верифіковано на проді 2026-06-07.
 
-### 🔲 Inbound recordings (ВІДКРИТИЙ)
-486 вхідних дзвінків без MP3. Ймовірно `is_recorded=false` у Zadarma stats API — NOTIFY_RECORD не надходить.
-Перевірити: My PBX → Internal numbers → [101, 104] → Call recording увімкнено?
+### 🔲 Inbound recordings (ВІДКРИТИЙ — панельне налаштування)
+825 вхідних, 809 без MP3. З них answered=215, has_rec=16 (7%).
+**Діагноз 2026-06-07:** Zadarma НЕ надсилає NOTIFY_RECORD для вхідних (`in_...`). Всі NOTIFY_RECORD у логах — `out_...` (outbound). Код обробляє правильно, проблема в Zadarma панелі.
+**Дія (в Zadarma панелі, не в коді):**
+1. My PBX → Internal numbers → ext 100-105 → «Call recording» = увімкнути
+2. My PBX → Virtual numbers → DID +48623100626 + +380 → «Record all calls» = Yes
+Після цього NOTIFY_RECORD надійде з `in_...` і збережеться автоматично.
+**Окремо:** підпис HMAC MISMATCH на кожному NOTIFY_RECORD — WARNING mode, не блокує. Outbound записи зберігаються попри це.
 
 ## Архітектурні деталі
 

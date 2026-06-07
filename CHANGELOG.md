@@ -4,6 +4,14 @@
 
 ---
 
+## [docs] — 2026-06-08 (без зміни коду)
+
+### Changed
+- Приведено до [[REPO_STANDARD]] (репо №3 у черзі): `docs/TZ.md` переписано у 6 областей spec-driven; `docs/PLAN.md` створено (HMAC enforce, tests, hand-off, roadmap); CLAUDE.md — банер **#4ZONES**; `.gitignore` — захист секретів (api_key/secret, HMAC).
+> ⚠️ Код не змінювався. Версія модуля 17.0.1.13.0.
+
+---
+
 ## [17.0.1.12.0] — 2026-06-07
 
 ### Fixed
