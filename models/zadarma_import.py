@@ -225,7 +225,9 @@ class ZadarmaImport(models.TransientModel):
             skip += limit
             time.sleep(1)  # avoid rate limiting between pages
 
-        self.result_message = _('Імпортовано: %(imported)s дзвінків. Вже існували: %(skipped)s.') % {
+        self.result_message = _(
+            'Імпортовано: %(imported)s дзвінків. Вже існували: %(skipped)s.'
+        ) % {
             'imported': imported,
             'skipped': skipped,
         }

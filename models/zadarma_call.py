@@ -146,7 +146,9 @@ class ZadarmaCall(models.Model):
     @api.depends('phone_number', 'date_start')
     def _compute_name(self):
         for record in self:
-            date_str = record.date_start.strftime('%Y-%m-%d %H:%M') if record.date_start else _('Н/Д')
+            date_str = (
+                record.date_start.strftime('%Y-%m-%d %H:%M') if record.date_start else _('Н/Д')
+            )
             record.name = _('Дзвінок %(phone)s (%(date)s)') % {
                 'phone': record.phone_number,
                 'date': date_str,

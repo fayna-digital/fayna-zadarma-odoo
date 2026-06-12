@@ -176,9 +176,7 @@ class ZadarmaWebhook(http.Controller):
                     'Пропущений %(direction)s дзвінок (тривалість %(duration)sс). Запис: %(rec)s'
                 )
                 % {
-                    'direction': _('вихідний')
-                    if zcall.direction == 'outbound'
-                    else _('вхідний'),
+                    'direction': _('вихідний') if zcall.direction == 'outbound' else _('вхідний'),
                     'duration': zcall.duration or 0,
                     'rec': zcall.recording_url or '—',
                 },
