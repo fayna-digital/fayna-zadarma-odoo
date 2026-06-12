@@ -16,7 +16,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-
 #. module: zadarma_odoo
 msgid "Дзвінок з таким Call ID вже існує."
 msgstr "Дзвінок з таким Call ID вже існує."
@@ -310,8 +309,16 @@ msgid "CallerID Rules"
 msgstr "Правила CallerID"
 
 #. module: zadarma_odoo
-msgid "Одне правило на рядок: PREFIX:CALLERID\\nПриклад:\\n380:+380630202948\\n48:+48459568854"
-msgstr "Одне правило на рядок: PREFIX:CALLERID\\nПриклад:\\n380:+380630202948\\n48:+48459568854"
+msgid ""
+"Одне правило на рядок: PREFIX:CALLERID\n"
+"Приклад:\n"
+"380:+380630202948\n"
+"48:+48459568854"
+msgstr ""
+"Одне правило на рядок: PREFIX:CALLERID\n"
+"Приклад:\n"
+"380:+380630202948\n"
+"48:+48459568854"
 
 #. module: zadarma_odoo
 msgid "Zadarma SIP ID (deprecated)"
@@ -608,3 +615,75 @@ msgstr "Дзвінки Zadarma"
 #. module: zadarma_odoo
 msgid "CallerID за напрямком"
 msgstr "CallerID за напрямком"
+
+#. module: zadarma_odoo
+msgid "Zadarma Call"
+msgstr "Дзвінок Zadarma"
+
+#. module: zadarma_odoo
+msgid "Back-reference to the Zadarma call that triggered this activity (used for idempotency of webhook-created missed-call follow-ups)."
+msgstr "Зворотне посилання на дзвінок Zadarma, який ініціював цю дію (використовується для ідемпотентності нагадувань про пропущені дзвінки, створених через webhook)."
+
+#. module: zadarma_odoo
+msgid "Від"
+msgstr "Від"
+
+#. module: zadarma_odoo
+msgid "До"
+msgstr "До"
+
+#. module: zadarma_odoo
+msgid "Результат"
+msgstr "Результат"
+
+#. module: zadarma_odoo
+msgid "Баланс Zadarma"
+msgstr "Баланс Zadarma"
+
+#. module: zadarma_odoo
+msgid "Баланс TurboSMS"
+msgstr "Баланс TurboSMS"
+
+#. module: zadarma_odoo
+msgid "Zadarma Settings"
+msgstr "Налаштування Zadarma"
+
+#. module: zadarma_odoo
+msgid "Сьогодні"
+msgstr "Сьогодні"
+
+#. module: zadarma_odoo
+msgid "Цей тиждень"
+msgstr "Цей тиждень"
+
+#. module: zadarma_odoo
+msgid "Цей місяць"
+msgstr "Цей місяць"
+
+#. module: zadarma_odoo
+msgid "Zadarma: Recover missing call recordings"
+msgstr "Zadarma: Відновлення відсутніх записів дзвінків"
+
+#. module: zadarma_odoo
+msgid "Zadarma: Backfill user_id for outbound calls"
+msgstr "Zadarma: Заповнення user_id для вихідних дзвінків"
+
+#. module: zadarma_odoo
+msgid "Zadarma: Re-match orphan «Дзвінок:» leads to partners"
+msgstr "Zadarma: Re-match orphan «Дзвінок:» leads to partners"
+
+#. module: zadarma_odoo
+msgid "Zadarma: Re-match orphan calls to partners"
+msgstr "Zadarma: Повторна прив’язка непов’язаних дзвінків до контактів"
+
+#. module: zadarma_odoo
+msgid "User"
+msgstr "Користувач"
+
+#. module: zadarma_odoo
+msgid "Administrator"
+msgstr "Адміністратор"
+
+#. module: zadarma_odoo
+msgid "Zadarma Call — multi-company"
+msgstr "Дзвінок Zadarma — кілька компаній"
