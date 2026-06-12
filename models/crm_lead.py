@@ -11,7 +11,7 @@ Meta webhook / імпорт — лід стає zombie. Cron нижче пері
 import logging
 from datetime import datetime, timedelta
 
-from odoo import api, models
+from odoo import _, api, models
 
 _logger = logging.getLogger(__name__)
 
@@ -102,11 +102,17 @@ class CrmLead(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': 'Zadarma orphan re-match',
-                'message': (
-                    f"Прив'язано: {matched}; злито: {merged}; "
-                    f'пропущено (≥2 open opp): {skipped_multi}; '
-                    f'пропущено (orphan master): {skipped_orphan_master}'
-                ),
+                'message': _(
+                    "Прив'язано: %(matched)s; злито: %(merged)s; "
+                    'пропущено (≥2 open opp): %(skipped_multi)s; '
+                    'пропущено (orphan master): %(skipped_orphan_master)s'
+                )
+                % {
+                    'matched': matched,
+                    'merged': merged,
+                    'skipped_multi': skipped_multi,
+                    'skipped_orphan_master': skipped_orphan_master,
+                },
                 'sticky': False,
             },
         }

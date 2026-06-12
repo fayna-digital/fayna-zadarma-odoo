@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 
 import requests
 from markupsafe import Markup
-from odoo import fields, models
+from odoo import _, fields, models
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
@@ -32,7 +32,7 @@ class ZadarmaImport(models.TransientModel):
         key = company.zadarma_api_key
         secret = company.zadarma_api_secret
         if not key or not secret:
-            raise UserError('Вкажіть Zadarma API Key та Secret у налаштуваннях компанії.')
+            raise UserError(_('Вкажіть Zadarma API Key та Secret у налаштуваннях компанії.'))
         qs = urlencode(sorted(params.items()))
         md5 = hashlib.md5(qs.encode()).hexdigest()  # noqa: S324 Zadarma API signature
         sign_str = method + qs + md5
@@ -65,7 +65,7 @@ class ZadarmaImport(models.TransientModel):
                 continue
             response.raise_for_status()
             return body if body is not None else response.json()
-        raise UserError('Zadarma API rate limit перевищено. Спробуйте через кілька хвилин.')
+        raise UserError(_('Zadarma API rate limit перевищено. Спробуйте через кілька хвилин.'))
 
     def _normalize_phone(self, phone):
         if not phone:
@@ -190,16 +190,22 @@ class ZadarmaImport(models.TransientModel):
                     time.sleep(1.0)
 
                 # Post chatter note
-                direction_label = 'Вихідний' if is_outbound else 'Вхідний'
+                direction_label = _('Вихідний') if is_outbound else _('Вхідний')
                 minutes, seconds = divmod(duration, 60)
-                duration_str = f'{minutes}хв {seconds}с' if minutes else f'{seconds}с'
+                duration_str = (
+                    _('%(m)sхв %(s)sс') % {'m': minutes, 's': seconds}
+                    if minutes
+                    else _('%(s)sс') % {'s': seconds}
+                )
                 status_labels = dict(self.env['zadarma.call']._fields['status'].selection)
                 status_label = status_labels.get(status, '—') if status else '—'
                 body = Markup(
-                    '<b>📞 {direction} дзвінок (імпорт)</b><br/>'
-                    'Номер: {phone}<br/>'
-                    'Тривалість: {duration}<br/>'
-                    'Статус: {status}'
+                    _(
+                        '<b>📞 {direction} дзвінок (імпорт)</b><br/>'
+                        'Номер: {phone}<br/>'
+                        'Тривалість: {duration}<br/>'
+                        'Статус: {status}'
+                    )
                 ).format(
                     direction=direction_label,
                     phone=phone,
@@ -219,7 +225,10 @@ class ZadarmaImport(models.TransientModel):
             skip += limit
             time.sleep(1)  # avoid rate limiting between pages
 
-        self.result_message = f'Імпортовано: {imported} дзвінків. Вже існували: {skipped}.'
+        self.result_message = _('Імпортовано: %(imported)s дзвінків. Вже існували: %(skipped)s.') % {
+            'imported': imported,
+            'skipped': skipped,
+        }
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'zadarma.import',

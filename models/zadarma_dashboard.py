@@ -5,7 +5,7 @@ import logging
 from urllib.parse import urlencode
 
 import requests
-from odoo import api, fields, models
+from odoo import _, api, fields, models
 
 _logger = logging.getLogger(__name__)
 
@@ -23,7 +23,7 @@ class ZadarmaDashboard(models.TransientModel):
         key = company.zadarma_api_key
         secret = company.zadarma_api_secret
         if not (key and secret):
-            return 'API не налаштовано'
+            return _('API не налаштовано')
         try:
             method = '/v1/info/balance/'
             params = {}
@@ -45,16 +45,16 @@ class ZadarmaDashboard(models.TransientModel):
                 balance = data.get('balance', '?')
                 currency = data.get('currency', 'USD')
                 return f'{balance} {currency}'
-            return f'Помилка: {data.get("message", "unknown")}'
+            return _('Помилка: %s') % data.get('message', 'unknown')
         except Exception as e:
             _logger.warning('Zadarma balance error: %s', e)
-            return f'Помилка: {e}'
+            return _('Помилка: %s') % e
 
     @api.model
     def _get_turbosms_balance(self):
         provider = self.env['kw.sms.provider'].search([('state', '=', 'enabled')], limit=1)
         if not provider or not provider.turbosms_token:
-            return 'Не налаштовано'
+            return _('Не налаштовано')
         try:
             resp = requests.post(
                 'https://api.turbosms.ua/user/balance.json',
@@ -68,11 +68,11 @@ class ZadarmaDashboard(models.TransientModel):
             data = resp.json()
             if data.get('response_code') == 0:
                 bal = data['response_result']['balance']
-                return f'{bal} грн'
-            return f'Помилка: {data.get("response_status")}'
+                return _('%s грн') % bal
+            return _('Помилка: %s') % data.get('response_status')
         except Exception as e:
             _logger.warning('TurboSMS balance error: %s', e)
-            return f'Помилка: {e}'
+            return _('Помилка: %s') % e
 
     @api.model
     def open_dashboard(self):
@@ -84,7 +84,7 @@ class ZadarmaDashboard(models.TransientModel):
         )
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Баланси',
+            'name': _('Баланси'),
             'res_model': 'zadarma.dashboard',
             'res_id': rec.id,
             'view_mode': 'form',
@@ -100,7 +100,7 @@ class ZadarmaDashboard(models.TransientModel):
         )
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Баланси',
+            'name': _('Баланси'),
             'res_model': 'zadarma.dashboard',
             'res_id': self.id,
             'view_mode': 'form',

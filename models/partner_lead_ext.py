@@ -1,4 +1,4 @@
-from odoo import api, fields, models
+from odoo import _, api, fields, models
 
 
 class ResPartner(models.Model):
@@ -16,7 +16,7 @@ class ResPartner(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Дзвінки Zadarma',
+            'name': _('Дзвінки Zadarma'),
             'res_model': 'zadarma.call',
             'view_mode': 'tree,form',
             'views': [(False, 'list'), (False, 'form')],
@@ -40,7 +40,7 @@ class CrmLead(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Дзвінки Zadarma',
+            'name': _('Дзвінки Zadarma'),
             'res_model': 'zadarma.call',
             'view_mode': 'tree,form',
             'views': [(False, 'list'), (False, 'form')],

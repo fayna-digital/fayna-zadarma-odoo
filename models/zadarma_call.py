@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
 import requests
-from odoo import api, fields, models
+from odoo import _, api, fields, models
 
 _logger = logging.getLogger(__name__)
 
@@ -146,8 +146,11 @@ class ZadarmaCall(models.Model):
     @api.depends('phone_number', 'date_start')
     def _compute_name(self):
         for record in self:
-            date_str = record.date_start.strftime('%Y-%m-%d %H:%M') if record.date_start else 'Н/Д'
-            record.name = f'Дзвінок {record.phone_number} ({date_str})'
+            date_str = record.date_start.strftime('%Y-%m-%d %H:%M') if record.date_start else _('Н/Д')
+            record.name = _('Дзвінок %(phone)s (%(date)s)') % {
+                'phone': record.phone_number,
+                'date': date_str,
+            }
 
     @api.depends('duration')
     def _compute_duration_display(self):
@@ -460,7 +463,8 @@ class ZadarmaCall(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': 'Zadarma',
-                'message': f'Відновлено записів: {recovered} з {len(self)}',
+                'message': _('Відновлено записів: %(done)s з %(total)s')
+                % {'done': recovered, 'total': len(self)},
                 'sticky': False,
             },
         }
@@ -583,7 +587,7 @@ class ZadarmaCall(models.Model):
                 'tag': 'display_notification',
                 'params': {
                     'title': 'Zadarma',
-                    'message': 'Немає кандидатів для перематчингу.',
+                    'message': _('Немає кандидатів для перематчингу.'),
                     'sticky': False,
                 },
             }
@@ -642,10 +646,10 @@ class ZadarmaCall(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': 'Zadarma',
-                'message': (
-                    f'Перематчено менеджерів: {recovered} з {len(pending)} '
-                    f'(не знайдено в stats: {unresolved})'
-                ),
+                'message': _(
+                    'Перематчено менеджерів: %(done)s з %(total)s (не знайдено в stats: %(missing)s)'
+                )
+                % {'done': recovered, 'total': len(pending), 'missing': unresolved},
                 'sticky': False,
             },
         }
@@ -712,7 +716,8 @@ class ZadarmaCall(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': 'Zadarma',
-                'message': f'Backfill з partner.user_id: {updated} з {len(self)}',
+                'message': _('Backfill з partner.user_id: %(done)s з %(total)s')
+                % {'done': updated, 'total': len(self)},
                 'sticky': False,
             },
         }
@@ -742,7 +747,8 @@ class ZadarmaCall(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': 'Zadarma',
-                'message': f"Прив'язано до партнера: {rematched} з {len(self)}",
+                'message': _("Прив'язано до партнера: %(done)s з %(total)s")
+                % {'done': rematched, 'total': len(self)},
                 'sticky': False,
             },
         }

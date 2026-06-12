@@ -6,7 +6,7 @@ import re
 from datetime import timedelta
 
 from markupsafe import Markup
-from odoo import SUPERUSER_ID, fields, http
+from odoo import SUPERUSER_ID, _, fields, http
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
@@ -171,12 +171,17 @@ class ZadarmaWebhook(http.Controller):
                 'res_id': target.id,
                 'activity_type_id': activity_type.id,
                 'user_id': assignee.id,
-                'summary': f'Передзвонити {zcall.phone_number or ""}'.strip(),
-                'note': (
-                    f'Пропущений {"вихідний" if zcall.direction == "outbound" else "вхідний"} '
-                    f'дзвінок (тривалість {zcall.duration or 0}с). '
-                    f'Запис: {zcall.recording_url or "—"}'
-                ),
+                'summary': (_('Передзвонити %s') % (zcall.phone_number or '')).strip(),
+                'note': _(
+                    'Пропущений %(direction)s дзвінок (тривалість %(duration)sс). Запис: %(rec)s'
+                )
+                % {
+                    'direction': _('вихідний')
+                    if zcall.direction == 'outbound'
+                    else _('вхідний'),
+                    'duration': zcall.duration or 0,
+                    'rec': zcall.recording_url or '—',
+                },
                 'date_deadline': fields.Date.context_today(env.user) + timedelta(days=1),
                 'zadarma_call_id': zcall.id,
             }
@@ -185,20 +190,28 @@ class ZadarmaWebhook(http.Controller):
     def _post_chatter(
         self, lead, partner, direction, phone, duration, status, recording_url=None, user=None
     ):
-        direction_label = 'Вихідний' if direction == 'outbound' else 'Вхідний'
+        direction_label = _('Вихідний') if direction == 'outbound' else _('Вхідний')
         minutes, seconds = divmod(duration, 60)
-        duration_str = f'{minutes}хв {seconds}с' if minutes else f'{seconds}с'
+        duration_str = (
+            _('%(m)sхв %(s)sс') % {'m': minutes, 's': seconds}
+            if minutes
+            else _('%(s)sс') % {'s': seconds}
+        )
         normalized = request.env['zadarma.call']._normalize_status(status)
         status_labels = dict(request.env['zadarma.call']._fields['status'].selection)
         status_label = status_labels.get(normalized, '—') if normalized else '—'
         body = Markup(
-            '<b>📞 {direction} дзвінок</b><br/>'
-            'Номер: {phone}<br/>'
-            'Тривалість: {duration}<br/>'
-            'Статус: {status}'
+            _(
+                '<b>📞 {direction} дзвінок</b><br/>'
+                'Номер: {phone}<br/>'
+                'Тривалість: {duration}<br/>'
+                'Статус: {status}'
+            )
         ).format(direction=direction_label, phone=phone, duration=duration_str, status=status_label)
         if recording_url:
-            body += Markup('<br/><a href="{url}">Слухати запис</a>').format(url=recording_url)
+            body += Markup('<br/><a href="{url}">{label}</a>').format(
+                url=recording_url, label=_('Слухати запис')
+            )
         chatter_target = lead if lead else partner
         if chatter_target:
             poster_uid = user.id if user else SUPERUSER_ID
@@ -245,7 +258,7 @@ class ZadarmaWebhook(http.Controller):
                 .sudo()
                 .create(
                     {
-                        'name': f'Дзвінок: {phone}',
+                        'name': _('Дзвінок: %s') % phone,
                         'contact_name': phone,
                         'phone': phone,
                     }
@@ -259,7 +272,7 @@ class ZadarmaWebhook(http.Controller):
                 .sudo()
                 .create(
                     {
-                        'name': f'Розмова: {partner.name}',
+                        'name': _('Розмова: %s') % partner.name,
                         'partner_id': partner.id,
                         'phone': phone,
                     }
@@ -354,7 +367,7 @@ class ZadarmaWebhook(http.Controller):
                 .sudo()
                 .create(
                     {
-                        'name': f'Розмова: {partner.name}',
+                        'name': _('Розмова: %s') % partner.name,
                         'partner_id': partner.id,
                         'phone': phone,
                     }
@@ -436,7 +449,7 @@ class ZadarmaWebhook(http.Controller):
                 poster_uid = call.user_id.id if call.user_id else SUPERUSER_ID
                 chatter_target.with_user(poster_uid).message_post(
                     body=Markup(
-                        '<b>📎 Запис розмови:</b> <a href="{url}">Слухати запис</a>'
+                        _('<b>📎 Запис розмови:</b> <a href="{url}">Слухати запис</a>')
                     ).format(url=permanent),
                     subtype_xmlid='mail.mt_note',
                 )

@@ -1,0 +1,610 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* zadarma_odoo
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 17.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-06-12 00:00+0000\n"
+"PO-Revision-Date: 2026-06-12 00:00+0000\n"
+"Last-Translator: Fayna Digital\n"
+"Language-Team: Polish\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+
+#. module: zadarma_odoo
+msgid "Дзвінок з таким Call ID вже існує."
+msgstr "Połączenie o tym Call ID już istnieje."
+
+#. module: zadarma_odoo
+msgid "Заголовок"
+msgstr "Tytuł"
+
+#. module: zadarma_odoo
+msgid "Call ID"
+msgstr "Call ID"
+
+#. module: zadarma_odoo
+msgid "Дата початку"
+msgstr "Data rozpoczęcia"
+
+#. module: zadarma_odoo
+msgid "Номер телефону"
+msgstr "Numer telefonu"
+
+#. module: zadarma_odoo
+msgid "Тип"
+msgstr "Typ"
+
+#. module: zadarma_odoo
+msgid "Вхідний"
+msgstr "Przychodzące"
+
+#. module: zadarma_odoo
+msgid "Вихідний"
+msgstr "Wychodzące"
+
+#. module: zadarma_odoo
+msgid "Тривалість (сек)"
+msgstr "Czas trwania (sek)"
+
+#. module: zadarma_odoo
+msgid "Тривалість"
+msgstr "Czas trwania"
+
+#. module: zadarma_odoo
+msgid "Статус"
+msgstr "Status"
+
+#. module: zadarma_odoo
+msgid "Відповів"
+msgstr "Odebrano"
+
+#. module: zadarma_odoo
+msgid "Без відповіді"
+msgstr "Bez odpowiedzi"
+
+#. module: zadarma_odoo
+msgid "Скасовано"
+msgstr "Anulowano"
+
+#. module: zadarma_odoo
+msgid "Помилка з'єднання"
+msgstr "Błąd połączenia"
+
+#. module: zadarma_odoo
+msgid "Зайнято"
+msgstr "Zajęte"
+
+#. module: zadarma_odoo
+msgid "Невдалий"
+msgstr "Nieudane"
+
+#. module: zadarma_odoo
+msgid "Контакт"
+msgstr "Kontakt"
+
+#. module: zadarma_odoo
+msgid "Лід"
+msgstr "Szansa"
+
+#. module: zadarma_odoo
+msgid "Відповідальний"
+msgstr "Odpowiedzialny"
+
+#. module: zadarma_odoo
+msgid "Компанія"
+msgstr "Firma"
+
+#. module: zadarma_odoo
+msgid "Запис розмови"
+msgstr "Nagranie rozmowy"
+
+#. module: zadarma_odoo
+msgid "Color Index"
+msgstr "Indeks koloru"
+
+#. module: zadarma_odoo
+msgid "Kanban color tag — 0=neutral, 1=red(spam), 3=yellow(voicemail), 5=purple(answered no owner), 4=cyan(Юрій), 10=green(Ангеліна), 8=blue(Володимир)."
+msgstr "Kolorowy tag Kanban — 0=neutralny, 1=czerwony(spam), 3=żółty(poczta głosowa), 5=fioletowy(odebrane bez właściciela), 4=cyjan(Юрій), 10=zielony(Ангеліна), 8=niebieski(Володимир)."
+
+#. module: zadarma_odoo
+msgid "Спам"
+msgstr "Spam"
+
+#. module: zadarma_odoo
+msgid "Голос. пошта"
+msgstr "Poczta gł."
+
+#. module: zadarma_odoo
+msgid "Без власника"
+msgstr "Bez właściciela"
+
+#. module: zadarma_odoo
+msgid "Юрій"
+msgstr "Jurij"
+
+#. module: zadarma_odoo
+msgid "Ангеліна"
+msgstr "Angelina"
+
+#. module: zadarma_odoo
+msgid "Володимир"
+msgstr "Wołodymyr"
+
+#. module: zadarma_odoo
+msgid "Тег"
+msgstr "Tag"
+
+#. module: zadarma_odoo
+msgid "Кольоровий тег для list view (widget=badge). Обчислюється разом із полем color у _compute_color."
+msgstr "Kolorowy tag dla widoku listy (widget=badge). Obliczany razem z polem color w _compute_color."
+
+#. module: zadarma_odoo
+msgid "Н/Д"
+msgstr "Nd."
+
+#. module: zadarma_odoo
+msgid "Дзвінок %(phone)s (%(date)s)"
+msgstr "Połączenie %(phone)s (%(date)s)"
+
+#. module: zadarma_odoo
+msgid "Відновлено записів: %(done)s з %(total)s"
+msgstr "Przywrócono nagrań: %(done)s z %(total)s"
+
+#. module: zadarma_odoo
+msgid "Немає кандидатів для перематчингу."
+msgstr "Brak kandydatów do ponownego dopasowania."
+
+#. module: zadarma_odoo
+msgid "Перематчено менеджерів: %(done)s з %(total)s (не знайдено в stats: %(missing)s)"
+msgstr "Ponownie dopasowano menedżerów: %(done)s z %(total)s (nie znaleziono w stats: %(missing)s)"
+
+#. module: zadarma_odoo
+msgid "Backfill з partner.user_id: %(done)s з %(total)s"
+msgstr "Backfill z partner.user_id: %(done)s z %(total)s"
+
+#. module: zadarma_odoo
+msgid "Прив'язано до партнера: %(done)s з %(total)s"
+msgstr "Powiązano z partnerem: %(done)s z %(total)s"
+
+#. module: zadarma_odoo
+msgid "Вкажіть Zadarma API Key та Secret у налаштуваннях компанії."
+msgstr "Podaj Zadarma API Key oraz Secret w ustawieniach firmy."
+
+#. module: zadarma_odoo
+msgid "Zadarma API rate limit перевищено. Спробуйте через кілька хвилин."
+msgstr "Przekroczono limit zapytań Zadarma API. Spróbuj za kilka minut."
+
+#. module: zadarma_odoo
+msgid "%(m)sхв %(s)sс"
+msgstr "%(m)smin %(s)ss"
+
+#. module: zadarma_odoo
+msgid "%(s)sс"
+msgstr "%(s)ss"
+
+#. module: zadarma_odoo
+msgid "<b>📞 {direction} дзвінок (імпорт)</b><br/>Номер: {phone}<br/>Тривалість: {duration}<br/>Статус: {status}"
+msgstr "<b>📞 Połączenie {direction} (import)</b><br/>Numer: {phone}<br/>Czas trwania: {duration}<br/>Status: {status}"
+
+#. module: zadarma_odoo
+msgid "Імпортовано: %(imported)s дзвінків. Вже існували: %(skipped)s."
+msgstr "Zaimportowano: %(imported)s połączeń. Już istniały: %(skipped)s."
+
+#. module: zadarma_odoo
+msgid "API не налаштовано"
+msgstr "API nie skonfigurowane"
+
+#. module: zadarma_odoo
+msgid "Помилка: %s"
+msgstr "Błąd: %s"
+
+#. module: zadarma_odoo
+msgid "Не налаштовано"
+msgstr "Nie skonfigurowano"
+
+#. module: zadarma_odoo
+msgid "%s грн"
+msgstr "%s UAH"
+
+#. module: zadarma_odoo
+msgid "Баланси"
+msgstr "Salda"
+
+#. module: zadarma_odoo
+msgid "Передзвонити %s"
+msgstr "Oddzwoń %s"
+
+#. module: zadarma_odoo
+msgid "Пропущений %(direction)s дзвінок (тривалість %(duration)sс). Запис: %(rec)s"
+msgstr "Nieodebrane połączenie %(direction)s (czas trwania %(duration)ss). Nagranie: %(rec)s"
+
+#. module: zadarma_odoo
+msgid "вихідний"
+msgstr "wychodzące"
+
+#. module: zadarma_odoo
+msgid "вхідний"
+msgstr "przychodzące"
+
+#. module: zadarma_odoo
+msgid "<b>📞 {direction} дзвінок</b><br/>Номер: {phone}<br/>Тривалість: {duration}<br/>Статус: {status}"
+msgstr "<b>📞 Połączenie {direction}</b><br/>Numer: {phone}<br/>Czas trwania: {duration}<br/>Status: {status}"
+
+#. module: zadarma_odoo
+msgid "Слухати запис"
+msgstr "Odsłuchaj nagranie"
+
+#. module: zadarma_odoo
+msgid "Дзвінок: %s"
+msgstr "Połączenie: %s"
+
+#. module: zadarma_odoo
+msgid "Розмова: %s"
+msgstr "Rozmowa: %s"
+
+#. module: zadarma_odoo
+msgid "<b>📎 Запис розмови:</b> <a href=\"{url}\">Слухати запис</a>"
+msgstr "<b>📎 Nagranie rozmowy:</b> <a href=\"{url}\">Odsłuchaj nagranie</a>"
+
+#. module: zadarma_odoo
+msgid "Дзвінки Zadarma"
+msgstr "Połączenia Zadarma"
+
+#. module: zadarma_odoo
+msgid "Прив'язано: %(matched)s; злито: %(merged)s; пропущено (≥2 open opp): %(skipped_multi)s; пропущено (orphan master): %(skipped_orphan_master)s"
+msgstr "Powiązano: %(matched)s; scalono: %(merged)s; pominięto (≥2 open opp): %(skipped_multi)s; pominięto (orphan master): %(skipped_orphan_master)s"
+
+#. module: zadarma_odoo
+msgid "Користувач"
+msgstr "Użytkownik"
+
+#. module: zadarma_odoo
+msgid "SIP ext"
+msgstr "SIP ext"
+
+#. module: zadarma_odoo
+msgid "Внутрішній номер у Zadarma (наприклад, 104)"
+msgstr "Numer wewnętrzny w Zadarma (na przykład 104)"
+
+#. module: zadarma_odoo
+msgid "Пристрій"
+msgstr "Urządzenie"
+
+#. module: zadarma_odoo
+msgid "Напр. \"Мобільний\", \"MicroSIP desktop\""
+msgstr "Np. \"Mobilny\", \"MicroSIP desktop\""
+
+#. module: zadarma_odoo
+msgid "Основний"
+msgstr "Główny"
+
+#. module: zadarma_odoo
+msgid "Використовується для click-to-call із Odoo. Тільки один на користувача."
+msgstr "Używany do click-to-call z Odoo. Tylko jeden na użytkownika."
+
+#. module: zadarma_odoo
+msgid "Цей SIP ext вже привʼязаний до іншого користувача в цій компанії."
+msgstr "Ten SIP ext jest już powiązany z innym użytkownikiem w tej firmie."
+
+#. module: zadarma_odoo
+msgid "Користувач %(user)s вже має основний ext %(other)s. Зніміть позначку перед призначенням нового."
+msgstr "Użytkownik %(user)s ma już główny ext %(other)s. Odznacz przed przypisaniem nowego."
+
+#. module: zadarma_odoo
+msgid "Zadarma Key"
+msgstr "Zadarma Key"
+
+#. module: zadarma_odoo
+msgid "Zadarma Secret"
+msgstr "Zadarma Secret"
+
+#. module: zadarma_odoo
+msgid "CallerID Rules"
+msgstr "Reguły CallerID"
+
+#. module: zadarma_odoo
+msgid "Одне правило на рядок: PREFIX:CALLERID\\nПриклад:\\n380:+380630202948\\n48:+48459568854"
+msgstr "Jedna reguła w wierszu: PREFIX:CALLERID\\nPrzykład:\\n380:+380630202948\\n48:+48459568854"
+
+#. module: zadarma_odoo
+msgid "Zadarma SIP ID (deprecated)"
+msgstr "Zadarma SIP ID (deprecated)"
+
+#. module: zadarma_odoo
+msgid "Застаріле — використовуйте вкладку «Zadarma Integration» з кількома ext-нами."
+msgstr "Przestarzałe — użyj zakładki «Zadarma Integration» z wieloma ext."
+
+#. module: zadarma_odoo
+msgid "Zadarma SIP розширення"
+msgstr "Rozszerzenie SIP Zadarma"
+
+#. module: zadarma_odoo
+msgid "Основний ext (Zadarma)"
+msgstr "Główny ext (Zadarma)"
+
+#. module: zadarma_odoo
+msgid "Використовується для click-to-call із Odoo. Обчислюється з первинного активного розширення."
+msgstr "Używany do click-to-call z Odoo. Obliczany z pierwotnego aktywnego rozszerzenia."
+
+#. module: zadarma_odoo
+msgid "Дзвінки"
+msgstr "Połączenia"
+
+#. module: zadarma_odoo
+msgid "Деталі дзвінка"
+msgstr "Szczegóły połączenia"
+
+#. module: zadarma_odoo
+msgid "Відновити запис"
+msgstr "Przywróć nagranie"
+
+#. module: zadarma_odoo
+msgid "Перематчити менеджера"
+msgstr "Dopasuj ponownie menedżera"
+
+#. module: zadarma_odoo
+msgid "Основна інформація"
+msgstr "Informacje podstawowe"
+
+#. module: zadarma_odoo
+msgid "Зв'язки та Запис"
+msgstr "Powiązania i nagranie"
+
+#. module: zadarma_odoo
+msgid "Відкрити запис розмови"
+msgstr "Otwórz nagranie rozmowy"
+
+#. module: zadarma_odoo
+msgid "Відновити записи розмов"
+msgstr "Przywróć nagrania rozmów"
+
+#. module: zadarma_odoo
+msgid "Перематчити менеджерів"
+msgstr "Dopasuj ponownie menedżerów"
+
+#. module: zadarma_odoo
+msgid "Перепідв'язати до партнера"
+msgstr "Powiąż ponownie z partnerem"
+
+#. module: zadarma_odoo
+msgid "Перепідв'язати «Дзвінок:» до партнера + merge"
+msgstr "Powiąż ponownie «Połączenie:» z partnerem + merge"
+
+#. module: zadarma_odoo
+msgid "Перепідв'язати (Zadarma)"
+msgstr "Powiąż ponownie (Zadarma)"
+
+#. module: zadarma_odoo
+msgid "Пошук дзвінків"
+msgstr "Wyszukiwanie połączeń"
+
+#. module: zadarma_odoo
+msgid "📥 Вхідний"
+msgstr "📥 Przychodzące"
+
+#. module: zadarma_odoo
+msgid "📤 Вихідний"
+msgstr "📤 Wychodzące"
+
+#. module: zadarma_odoo
+msgid "✅ Відповів"
+msgstr "✅ Odebrano"
+
+#. module: zadarma_odoo
+msgid "✖️ Скасовано"
+msgstr "✖️ Anulowano"
+
+#. module: zadarma_odoo
+msgid "🔕 Не прийнятий"
+msgstr "🔕 Nieodebrane"
+
+#. module: zadarma_odoo
+msgid "⏳ Зайнято"
+msgstr "⏳ Zajęte"
+
+#. module: zadarma_odoo
+msgid "⚠️ Невдалий"
+msgstr "⚠️ Nieudane"
+
+#. module: zadarma_odoo
+msgid "🔴 Спам"
+msgstr "🔴 Spam"
+
+#. module: zadarma_odoo
+msgid "🟡 Пропущений"
+msgstr "🟡 Nieodebrane"
+
+#. module: zadarma_odoo
+msgid "⚪ Без власника"
+msgstr "⚪ Bez właściciela"
+
+#. module: zadarma_odoo
+msgid "🟦 Юрій"
+msgstr "🟦 Jurij"
+
+#. module: zadarma_odoo
+msgid "🟢 Ангеліна"
+msgstr "🟢 Angelina"
+
+#. module: zadarma_odoo
+msgid "🟣 Володимир"
+msgstr "🟣 Wołodymyr"
+
+#. module: zadarma_odoo
+msgid "👤 Мої дзвінки"
+msgstr "👤 Moje połączenia"
+
+#. module: zadarma_odoo
+msgid "🗓 Сьогодні"
+msgstr "🗓 Dzisiaj"
+
+#. module: zadarma_odoo
+msgid "🗓 Цей тиждень"
+msgstr "🗓 Ten tydzień"
+
+#. module: zadarma_odoo
+msgid "🗓 Цей місяць"
+msgstr "🗓 Ten miesiąc"
+
+#. module: zadarma_odoo
+msgid "🎙 З записом"
+msgstr "🎙 Z nagraniem"
+
+#. module: zadarma_odoo
+msgid "🔇 Без запису"
+msgstr "🔇 Bez nagrania"
+
+#. module: zadarma_odoo
+msgid "Групування"
+msgstr "Grupowanie"
+
+#. module: zadarma_odoo
+msgid "За менеджером"
+msgstr "Wg menedżera"
+
+#. module: zadarma_odoo
+msgid "За напрямком"
+msgstr "Wg kierunku"
+
+#. module: zadarma_odoo
+msgid "За статусом"
+msgstr "Wg statusu"
+
+#. module: zadarma_odoo
+msgid "За тегом (колір)"
+msgstr "Wg tagu (kolor)"
+
+#. module: zadarma_odoo
+msgid "За датою"
+msgstr "Wg daty"
+
+#. module: zadarma_odoo
+msgid "Історія дзвінків"
+msgstr "Historia połączeń"
+
+#. module: zadarma_odoo
+msgid "Імпорт дзвінків із Zadarma"
+msgstr "Import połączeń z Zadarma"
+
+#. module: zadarma_odoo
+msgid "Імпортувати"
+msgstr "Importuj"
+
+#. module: zadarma_odoo
+msgid "Закрити"
+msgstr "Zamknij"
+
+#. module: zadarma_odoo
+msgid "Імпорт дзвінків"
+msgstr "Import połączeń"
+
+#. module: zadarma_odoo
+msgid "Zadarma"
+msgstr "Zadarma"
+
+#. module: zadarma_odoo
+msgid "TurboSMS"
+msgstr "TurboSMS"
+
+#. module: zadarma_odoo
+msgid "Оновити"
+msgstr "Odśwież"
+
+#. module: zadarma_odoo
+msgid "Слухати"
+msgstr "Odsłuchaj"
+
+#. module: zadarma_odoo
+msgid "Зателефонувати через Zadarma"
+msgstr "Zadzwoń przez Zadarma"
+
+#. module: zadarma_odoo
+msgid "SMS Статистика"
+msgstr "Statystyki SMS"
+
+#. module: zadarma_odoo
+msgid "Дата"
+msgstr "Data"
+
+#. module: zadarma_odoo
+msgid "Номер"
+msgstr "Numer"
+
+#. module: zadarma_odoo
+msgid "Текст"
+msgstr "Treść"
+
+#. module: zadarma_odoo
+msgid "Причина"
+msgstr "Powód"
+
+#. module: zadarma_odoo
+msgid "Канал"
+msgstr "Kanał"
+
+#. module: zadarma_odoo
+msgid "TurboSMS ID"
+msgstr "TurboSMS ID"
+
+#. module: zadarma_odoo
+msgid "Відправник"
+msgstr "Nadawca"
+
+#. module: zadarma_odoo
+msgid "SMS Деталі"
+msgstr "Szczegóły SMS"
+
+#. module: zadarma_odoo
+msgid "Повідомлення"
+msgstr "Wiadomość"
+
+#. module: zadarma_odoo
+msgid "Причина помилки"
+msgstr "Powód błędu"
+
+#. module: zadarma_odoo
+msgid "Message ID"
+msgstr "Message ID"
+
+#. module: zadarma_odoo
+msgid "Відповідь API"
+msgstr "Odpowiedź API"
+
+#. module: zadarma_odoo
+msgid "SMS Пошук"
+msgstr "Wyszukiwanie SMS"
+
+#. module: zadarma_odoo
+msgid "Доставлені"
+msgstr "Dostarczone"
+
+#. module: zadarma_odoo
+msgid "Помилки"
+msgstr "Błędy"
+
+#. module: zadarma_odoo
+msgid "В черзі"
+msgstr "W kolejce"
+
+#. module: zadarma_odoo
+msgid "Групувати"
+msgstr "Grupuj"
+
+#. module: zadarma_odoo
+msgid "Zadarma Integration"
+msgstr "Zadarma Integration"
+
+#. module: zadarma_odoo
+msgid "Zadarma Calls"
+msgstr "Połączenia Zadarma"
+
+#. module: zadarma_odoo
+msgid "CallerID за напрямком"
+msgstr "CallerID wg kierunku"
