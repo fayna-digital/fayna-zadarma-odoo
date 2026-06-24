@@ -52,10 +52,12 @@ class ZadarmaDashboard(models.TransientModel):
 
     @api.model
     def _get_turbosms_balance(self):
-        provider = self.env['kw.sms.provider'].search([('state', '=', 'enabled')], limit=1)
-        if not provider or not provider.turbosms_token:
-            return _('Не налаштовано')
         try:
+            if 'kw.sms.provider' not in self.env:
+                return _('N/A')
+            provider = self.env['kw.sms.provider'].search([('state', '=', 'enabled')], limit=1)
+            if not provider or not provider.turbosms_token:
+                return _('Не налаштовано')
             resp = requests.post(
                 'https://api.turbosms.ua/user/balance.json',
                 headers={
@@ -72,7 +74,7 @@ class ZadarmaDashboard(models.TransientModel):
             return _('Помилка: %s') % data.get('response_status')
         except Exception as e:
             _logger.warning('TurboSMS balance error: %s', e)
-            return _('Помилка: %s') % e
+            return False
 
     @api.model
     def open_dashboard(self):

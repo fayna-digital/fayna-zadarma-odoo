@@ -20,19 +20,17 @@ Fayna Zadarma Telephony
 * Автодетекція власника дзвінка (по internal extension → res.users)
 
 Автор: Fayna Digital — Volodymyr Shevchenko
-Ліцензія: LGPL-3
+Ліцензія: OPL-1
     """,
     'author': 'Fayna Digital — Volodymyr Shevchenko',
     'website': 'https://fayna.agency',
-    'license': 'LGPL-3',
+    'license': 'OPL-1',
     'depends': [
         'base',
         'crm',
         'mail',
         'phone_validation',
         'sms',
-        'kw_sms_turbosms',
-        'kw_phone_search',
     ],
     'data': [
         'security/zadarma_security.xml',

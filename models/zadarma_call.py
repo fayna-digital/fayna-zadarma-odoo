@@ -265,22 +265,24 @@ class ZadarmaCall(models.Model):
 
     @api.model
     def _find_partner_by_phone(self, norm_phone):
-        """Find one partner by phone-suffix (last 9 digits) — mirrors webhook
-        controller SQL: kw_phone_cleaned/kw_mobile_cleaned (indexed) +
-        regexp_replace fallback on raw phone/mobile. Active partners take
-        priority over archived; logs WARNING if matched record is archived.
-        Returns empty browse() if no match.
+        """Find one partner by phone-suffix (last 9 digits) using native Odoo
+        phone/mobile fields. Active partners take priority over archived (via
+        active_test=False + ORDER BY active DESC). Logs WARNING if matched
+        record is archived. Returns empty browse() if no match.
         """
         if not norm_phone:
             return self.env['res.partner'].sudo().browse()
-        suffix = norm_phone[-9:]
+        suffix = norm_phone[-9:] if len(norm_phone) >= 9 else norm_phone
+        if not suffix:
+            return self.env['res.partner'].sudo().browse()
+        # Use raw SQL for performance and to preserve active DESC ordering.
+        # regexp_replace on the stored phone/mobile columns gives the same
+        # digit-only suffix match without requiring the kw_phone_search module.
         self.env.cr.execute(
             """
             SELECT id, active FROM res_partner
             WHERE (
-                kw_phone_cleaned LIKE %s
-                OR kw_mobile_cleaned LIKE %s
-                OR regexp_replace(COALESCE(phone,''), '[^0-9]', '', 'g') LIKE %s
+                regexp_replace(COALESCE(phone,''), '[^0-9]', '', 'g') LIKE %s
                 OR regexp_replace(COALESCE(mobile,''), '[^0-9]', '', 'g') LIKE %s
               )
             ORDER BY
@@ -289,7 +291,7 @@ class ZadarmaCall(models.Model):
                 id ASC
             LIMIT 1
             """,
-            [f'%{suffix}', f'%{suffix}', f'%{suffix}', f'%{suffix}'],
+            [f'%{suffix}', f'%{suffix}'],
         )
         row = self.env.cr.fetchone()
         if not row:

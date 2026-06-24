@@ -73,17 +73,19 @@ class ZadarmaImport(models.TransientModel):
         return re.sub(r'\D', '', str(phone))
 
     def _find_partner(self, norm_phone):
-        # Mirror webhook lookup: include archived partners + kw_phone_search indexed columns
+        """Find partner by last 9 digits of phone/mobile — native Odoo fields,
+        no kw_phone_search dependency. Active partners preferred over archived.
+        """
         if not norm_phone:
             return self.env['res.partner'].browse()
-        suffix = norm_phone[-9:]
+        suffix = norm_phone[-9:] if len(norm_phone) >= 9 else norm_phone
+        if not suffix:
+            return self.env['res.partner'].browse()
         self.env.cr.execute(
             """
             SELECT id, active FROM res_partner
             WHERE (
-                kw_phone_cleaned LIKE %s
-                OR kw_mobile_cleaned LIKE %s
-                OR regexp_replace(COALESCE(phone,''), '[^0-9]', '', 'g') LIKE %s
+                regexp_replace(COALESCE(phone,''), '[^0-9]', '', 'g') LIKE %s
                 OR regexp_replace(COALESCE(mobile,''), '[^0-9]', '', 'g') LIKE %s
               )
             ORDER BY
@@ -92,7 +94,7 @@ class ZadarmaImport(models.TransientModel):
                 id ASC
             LIMIT 1
         """,
-            [f'%{suffix}', f'%{suffix}', f'%{suffix}', f'%{suffix}'],
+            [f'%{suffix}', f'%{suffix}'],
         )
         row = self.env.cr.fetchone()
         if not row:
