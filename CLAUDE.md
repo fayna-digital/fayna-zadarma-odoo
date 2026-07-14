@@ -7,7 +7,7 @@
 
 Інтеграція хмарної АТС Zadarma з Odoo 17 CRM (CampScout). Автологування дзвінків, MP3-записи у chatter, click-to-call, SMS, auto-lead при пропущеному дзвінку.
 
-**Версія:** `17.0.1.13.0` | Odoo 17 Community + Enterprise
+**Версія:** `17.0.1.14.0` | Odoo 17 Community + Enterprise
 
 ## Ключові файли
 
@@ -19,7 +19,7 @@
 | `models/res_users.py` | Extension mapping internal ext → `res.users` |
 | `models/partner_lead_ext.py` | Кнопка click-to-call на партнері |
 | `models/zadarma_import.py` | Bulk-import CSV з порталу Zadarma |
-| `hooks.py` | `post_init_hook` — налаштування webhook URL у Zadarma API |
+| `hooks.py` | `post_init_hook` — деактивує дублюючі кнопки binotel_connect на формі партнера (webhook НЕ реєструє) |
 
 ## Deploy flow
 
@@ -32,7 +32,7 @@ ssh prod 'cd /opt/odoo/addons/zadarma-odoo && git pull && sudo systemctl restart
 # НІКОЛИ не деплоїти через scp до контейнера — docker cp не потрібен тут
 ```
 
-**Webhook URL** (реєструється автоматично через API при install):
+**Webhook URL** (реєструється **вручну** в панелі Zadarma → Integrations → External systems → Webhooks; НЕ автоматично):
 `https://campscout.eu/zadarma/webhook`
 
 **HMAC:** Zadarma шле підпис у `X-Zadarma-Hmac-Sha1` або `Signature` — webhook.py перевіряє обидва.

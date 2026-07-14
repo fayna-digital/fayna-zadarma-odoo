@@ -1,7 +1,7 @@
 # TZ — zadarma-odoo
 
 > Специфікація модуля за [[REPO_STANDARD]] (6 областей spec-driven).
-> Версія: **17.0.1.13.0** | License: LGPL-3 | Odoo 17 Community + Enterprise.
+> Версія: **17.0.1.14.0** | License: OPL-1 (Odoo Proprietary License v1.0) | Odoo 17 Community + Enterprise.
 > Як працювати → CLAUDE.md. Детальна архітектура → docs/ARCHITECTURE.md.
 
 ---
@@ -20,7 +20,7 @@
 - Multi-extension мапінг (один менеджер → N extension)
 - Bulk-import історичних дзвінків через Statistics API
 
-**Версія/license:** 17.0.1.13.0, LGPL-3. **Depends:** `base`, `crm`, `mail`, `phone_validation`, `sms`, `kw_sms_turbosms`, `kw_phone_search`.
+**Версія/license:** 17.0.1.14.0, OPL-1. **Depends (manifest):** `base`, `crm`, `mail`, `phone_validation`, `sms`. **Опційно** (для SMS-аналітики над `sms.sms` з полями `kw_turbosms_*`): конектор `kw_sms_turbosms` — не оголошений у manifest, потрібен лише якщо використовується TurboSMS.
 
 **Успіх:** кожен дзвінок створює `zadarma.call` із заповненим `lead_id`/`partner_id`; outbound MP3 у chatter; merge лідів не втрачає дзвінки.
 
@@ -47,7 +47,7 @@ git push origin main
 ssh prod 'cd /opt/odoo/addons/zadarma-odoo && git pull && sudo systemctl restart odoo'
 ```
 
-**Webhook:** `https://campscout.eu/zadarma/webhook` (реєструється авто через `post_init_hook`). HMAC у `X-Zadarma-Hmac-Sha1` / `Signature` — перевіряти обидва.
+**Webhook:** `https://campscout.eu/zadarma/webhook` — реєструється **вручну** в панелі Zadarma (Integrations → External systems → Webhooks), НЕ автоматично. `post_init_hook` лише деактивує дублюючі кнопки binotel_connect на формі партнера. HMAC у `X-Zadarma-Hmac-Sha1` / `Signature` — перевіряти обидва.
 
 ---
 
@@ -64,7 +64,7 @@ zadarma-odoo/
     res_partner.py / partner_lead_ext.py # smart button + call_count
     zadarma_dashboard.py        # баланси Zadarma + TurboSMS
     res_company.py              # credentials + CallerID rules
-  hooks.py                      # post_init_hook (webhook URL + деактивує binotel дублі)
+  hooks.py                      # post_init_hook — деактивує дублюючі binotel_connect кнопки (webhook НЕ реєструє)
   data/ir_cron.xml              # 4 cron: recover_recordings→recover_user_ids→rematch_leads→rematch_calls
   views/  security/  migrations/  static/src/scss/
 ```
@@ -131,7 +131,7 @@ zadarma-odoo/
 ---
 
 ## Open Questions
-- Версії в README/ARCHITECTURE застаріли (10.0) → синхронізувати на 13.0.
+- Версії у README, docs/ARCHITECTURE.md і CLAUDE.md синхронізовано на 17.0.1.14.0 (актуальний manifest).
 - HMAC enforce — коли вмикати (потрібні 1-2 дні чистих прод-логів).
 
 ## Зв'язки

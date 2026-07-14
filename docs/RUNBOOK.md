@@ -127,17 +127,19 @@ GROUP BY u.login
 ORDER BY incoming + outgoing DESC;
 ```
 
-## SMS через Zadarma
+## SMS — статистика (модуль НЕ шле SMS)
 
-Перевірка активності:
+Модуль не має власної моделі відправки SMS. Він показує статистику над стандартною `sms.sms` (view `views/sms_stats_views.xml`) + дашборд балансу TurboSMS (`zadarma_dashboard.py`). Саме надсилання — через стандартний Odoo `sms.sms` / TurboSMS-конектор.
+
+Перевірка активності (стандартна таблиця Odoo):
 ```sql
-SELECT status, COUNT(*)
-FROM zadarma_sms_message
+SELECT state, COUNT(*)
+FROM sms_sms
 WHERE create_date > NOW() - INTERVAL '7 days'
-GROUP BY status;
+GROUP BY state;
 ```
 
-Delivery rate < 90% → перевір номера (phone format), content (чи немає суперблокованих слів), balance.
+Delivery rate < 90% → перевір номера (phone format), content (чи немає суперблокованих слів), balance TurboSMS у дашборді.
 
 ## Backup specific
 

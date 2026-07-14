@@ -3,7 +3,7 @@
 ![Odoo Version](https://img.shields.io/badge/Odoo-17.0%20Community-purple)
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
 ![Zadarma](https://img.shields.io/badge/Zadarma-API%20v1-red)
-![License](https://img.shields.io/badge/License-LGPL--3-green.svg)
+![License](https://img.shields.io/badge/License-OPL--1-blue.svg)
 ![Status](https://img.shields.io/badge/Status-Production-brightgreen)
 
 **Розроблено [Fayna Digital](https://www.fayna.agency) для CampScout**
@@ -11,7 +11,7 @@
 
 ---
 
-Інтеграція хмарної АТС **Zadarma** з Odoo 17 CRM. Кожен вхідний та вихідний дзвінок автоматично фіксується і прив'язується до `res.partner` та `crm.lead`, з повним MP3-записом, прикріпленим до чатера. Підтримує click-to-call з картки партнера, SMS через API Zadarma та автостворення лідів при пропущених дзвінках з невідомих номерів.
+Інтеграція хмарної АТС **Zadarma** з Odoo 17 CRM. Кожен вхідний та вихідний дзвінок автоматично фіксується і прив'язується до `res.partner` та `crm.lead`, з повним MP3-записом, прикріпленим до чатера. Підтримує click-to-call з картки партнера, аналітику SMS (над `sms.sms`) із дашбордом балансу TurboSMS та автостворення лідів при пропущених дзвінках з невідомих номерів.
 
 Еталонне розгортання: [CampScout](https://campscout.eu).
 
@@ -43,8 +43,9 @@
 - **Multi-company** — `company_id` поле + `ir.rule` із domain `('|', company_id=False, company_id in company_ids)`
 
 ### SMS
-- **SMS через Zadarma** + **TurboSMS fallback**
-- **Аналітика SMS** — відсоток доставки, розбивка статусів по партнеру
+- **Аналітика SMS** — представлення над стандартною `sms.sms` (дерево/форма/пошук): статуси доставки, розбивка по партнеру, поля TurboSMS (`kw_turbosms_*`)
+- **Дашборд балансу TurboSMS** — модель `zadarma.dashboard` показує баланс Zadarma + TurboSMS
+- ⚠️ Модуль **не надсилає SMS самостійно** — відправлення виконує стандартний SMS-стек Odoo / зовнішній конектор TurboSMS; тут лише статистика та баланси
 
 ### Інше
 - **Масовий імпорт** — чанк-імпорт через Statistics API Zadarma з прогресом та resume
@@ -60,7 +61,7 @@
 ```
 zadarma-odoo/
 ├── __init__.py                          # imports controllers, models + post_init_hook
-├── __manifest__.py                      # 17.0.1.10.0, assets bundle declaration
+├── __manifest__.py                      # 17.0.1.14.0, assets bundle declaration
 ├── hooks.py                             # post_init_hook (вимикає binotel duplicate buttons)
 ├── models/
 │   ├── zadarma_call.py                  # Основна модель + _inherit mail.thread + _sql_constraints UNIQUE
@@ -105,14 +106,14 @@ zadarma-odoo/
 | Компонент | Технологія |
 |-----------|-----------|
 | ERP-фреймворк | Odoo 17.0 Community |
-| Основні залежності | `base`, `crm`, `mail`, `sms` |
+| Основні залежності | `base`, `crm`, `mail`, `phone_validation`, `sms` |
 | АТС | Zadarma cloud (SIP + webhooks) |
 | Версія API | Zadarma API v1 |
 | Підпис | HMAC-SHA1 |
 | Формат запису | MP3 (зберігається як `ir.attachment` постійно) |
 | Автоатрибуція | Внутрішній номер → `res.users.zadarma_extension` |
-| Версія модуля | 17.0.1.10.0 |
-| Ліцензія | LGPL-3 |
+| Версія модуля | 17.0.1.14.0 |
+| Ліцензія | OPL-1 (Odoo Proprietary License v1.0) |
 
 ---
 
@@ -202,14 +203,12 @@ docker restart <client>_web
 
 ### SMS
 
-```python
-# З Odoo shell або flow-коду
-env['zadarma.sms.message'].create({
-    'partner_id': partner.id,
-    'phone': partner.phone,
-    'body': 'Ваше бронювання підтверджено на завтра о 14:00',
-}).send()
-```
+Модуль **не має власної моделі відправлення SMS** і не шле повідомлення сам. Він надає:
+
+- **Аналітику над `sms.sms`** — окреме меню з деревом / формою / пошуком по стандартних SMS-записах Odoo, з полями TurboSMS (`kw_turbosms_message_id`, `kw_turbosms_sms_or_viber`, `kw_turbosms_response_status`) для тих, хто використовує конектор `kw_sms_turbosms`.
+- **Дашборд балансу** (`zadarma.dashboard`) — баланс Zadarma + баланс TurboSMS (запит до `api.turbosms.ua/user/balance.json`).
+
+Саме надсилання SMS відбувається через стандартний SMS-стек Odoo (`sms.sms`) або зовнішній конектор TurboSMS — не через цей модуль.
 
 ### Масовий імпорт дзвінків
 
@@ -229,11 +228,11 @@ env['zadarma.sms.message'].create({
 2. Zadarma АТС маршрутизує дзвінок
 3. POST https://<odoo>/zadarma/webhook
 4. Controller _verify_signature_warning() — обчислює обидва варіанти HMAC,
-   логує match/mismatch (warning mode; НЕ блокує запит у v17.0.1.10.0)
-5. Диспетчеризація за типом події (v17.0.1.10.0):
+   логує match/mismatch (warning mode; НЕ блокує запит у v17.0.1.14.0)
+5. Диспетчеризація за типом події (v17.0.1.14.0):
    ├── NOTIFY_END (вхідний + outbound без internal):
    │   ├── Визначення direction за довжиною caller_id (≤5 цифр = outbound)
-   │   ├── Нормалізація телефону → пошук res.partner (kw_phone_search SQL)
+   │   ├── Нормалізація телефону → пошук res.partner (SQL LIKE %suffix% по kw_phone_cleaned)
    │   ├── _find_existing_lead → відкритий lead для партнера/телефону
    │   ├── user fallback chain: SIP → partner.user_id → lead.user_id
    │   ├── Auto-create lead:
@@ -262,15 +261,17 @@ env['zadarma.sms.message'].create({
 
 ```
 1. Користувач натискає кнопку Дзвінок у формі res.partner
-2. Frontend action → zadarma.call.make_call(partner_id)
-3. Backend:
-   a. Визначення абонента: env.user.zadarma_extension
-   b. Визначення одержувача: partner.phone (нормалізований E.164)
-   c. Виклик ZadarmaAPI.click_to_call(sip_from, sip_to)
-4. Zadarma API:
+   (button name="action_zadarma_call" у partner_lead_views.xml)
+2. Backend: res.partner.action_zadarma_call() (models/res_partner.py):
+   a. Визначення абонента: user.zadarma_primary_extension
+      (fallback → legacy user.zadarma_internal_number)
+   b. Визначення одержувача: '+' + цифри з self.phone / self.mobile
+   c. Побудова HMAC-SHA1 підпису (key:signature у заголовку Authorization)
+   d. GET https://api.zadarma.com/v1/request/callback/?from=<ext>&to=<phone>&sip=<ext>
+3. Zadarma Callback API:
    a. Ініціює дзвінок на SIP-внутрішній номер менеджера
    b. При відповіді менеджера → з'єднує з PSTN одержувача
-5. Слідує звичайний вхідний webhook-ланцюжок (direction='out')
+4. Слідує звичайний webhook-ланцюжок через NOTIFY_OUT_END (direction='out')
 ```
 
 ---
@@ -306,25 +307,29 @@ curl -X POST http://localhost:8069/zadarma/webhook \
 
 ---
 
-## Доступ CRM
+## Доступ
 
-Стандартні дозволи Odoo CRM — окрема група модуля не потрібна. Користувачі з `sales_team.group_sale_salesman` або вище:
+Модуль оголошує дві власні групи (`security/zadarma_security.xml`):
 
-- Переглядати записи дзвінків, прив'язаних до своїх партнерів / лідів
-- Ініціювати click-to-call
-- Читати історію SMS
+| Група | XML id | Розширює |
+|-------|--------|----------|
+| User | `zadarma_odoo.group_zadarma_user` | `base.group_user` |
+| Administrator | `zadarma_odoo.group_zadarma_admin` | `group_zadarma_user` (+ `base.user_root`, `base.user_admin`) |
 
-**Менеджер** (`sales_team.group_sale_manager`):
+Права доступу до моделей (`security/ir.model.access.csv`) прив'язані до стандартних Odoo-груп, **не** до груп sales_team:
 
-- Переглядати всі дзвінки незалежно від призначення
-- Масовий імпорт дзвінків
-- Перепризначення дзвінків іншим користувачам
+- **`base.group_user`** (будь-який внутрішній користувач):
+  - `zadarma.call` — тільки читання
+  - `zadarma.dashboard`, `res.users.zadarma.extension` — читання
+- **`base.group_system`** (Settings / адміністратор):
+  - `zadarma.call` — повний доступ (read/write/create/unlink)
+  - `zadarma.import` — майстер масового імпорту
+  - `res.users.zadarma.extension` — повний доступ (мапінг внутрішніх номерів)
 
-**Адмін налаштувань**:
+Multi-company видимість дзвінків забезпечує global `ir.rule` `zadarma_call_company_rule`
+(`['|', ('company_id','=',False), ('company_id','in',company_ids)]`).
 
-- Налаштовувати облікові дані Zadarma
-- Прив'язувати внутрішні номери до користувачів
-- Вмикати/вимикати webhook-інтеграцію
+Облікові дані Zadarma (`res.company.zadarma_api_secret`) доступні лише користувачам із доступом до налаштувань компанії.
 
 ---
 
@@ -359,7 +364,8 @@ curl -X POST http://localhost:8069/zadarma/webhook \
 
 ## Ліцензія
 
-LGPL-3 — дивіться [LICENSE](LICENSE)
+**OPL-1** (Odoo Proprietary License v1.0) — дивіться [LICENSE](LICENSE) та [NOTICE.md](NOTICE.md).
+Перерозповсюдження, перепродаж чи субліцензування без письмового дозволу Fayna Digital заборонені.
 
 ---
 

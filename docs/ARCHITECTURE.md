@@ -1,6 +1,6 @@
 # Fayna Zadarma Telephony — Architecture
 
-> Стан: **17.0.1.10.0** (2026-05-26)
+> Стан: **17.0.1.14.0**
 
 ## Призначення
 
@@ -172,7 +172,7 @@ tr.o_data_row.text-primary { background: #b39ddb; }   // Volodymyr
 
 ## Security
 
-- **Webhook endpoint** `/zadarma/webhook` — `auth='public'`, `csrf=False`. HMAC verification у **warning mode** (v17.0.1.10.0) — обчислюється, логується, але НЕ блокує. Enforce mode заплановано.
+- **Webhook endpoint** `/zadarma/webhook` — `auth='public'`, `csrf=False`. HMAC verification у **warning mode** (v17.0.1.14.0) — обчислюється, логується, але НЕ блокує. Enforce mode заплановано.
 - **Credentials** зберігаються у `res.company.zadarma_api_secret` — доступні тільки admin-group.
 - **Recording MP3** — `ir.attachment` з ACL як у власника-партнера.
 - **`ir.rule`** `Zadarma Call — multi-company`: `('|', company_id=False, company_id in company_ids)` global. Existing рядки з NULL company лишаються видимими для всіх.
