@@ -199,7 +199,7 @@ class ZadarmaImport(models.TransientModel):
                 )
                 status_labels = dict(self.env['zadarma.call']._fields['status'].selection)
                 status_label = status_labels.get(status, '—') if status else '—'
-                body = Markup(
+                body = Markup(  # noqa: S704 - intentional HTML in Odoo chatter body; Markup.format() escapes interpolated values
                     _(
                         '<b>📞 {direction} дзвінок (імпорт)</b><br/>'
                         'Номер: {phone}<br/>'

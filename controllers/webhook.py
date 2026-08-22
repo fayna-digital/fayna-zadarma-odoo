@@ -198,7 +198,7 @@ class ZadarmaWebhook(http.Controller):
         normalized = request.env['zadarma.call']._normalize_status(status)
         status_labels = dict(request.env['zadarma.call']._fields['status'].selection)
         status_label = status_labels.get(normalized, '—') if normalized else '—'
-        body = Markup(
+        body = Markup(  # noqa: S704 - intentional HTML in Odoo chatter body; Markup.format() escapes interpolated values
             _(
                 '<b>📞 {direction} дзвінок</b><br/>'
                 'Номер: {phone}<br/>'
@@ -207,7 +207,7 @@ class ZadarmaWebhook(http.Controller):
             )
         ).format(direction=direction_label, phone=phone, duration=duration_str, status=status_label)
         if recording_url:
-            body += Markup('<br/><a href="{url}">{label}</a>').format(
+            body += Markup('<br/><a href="{url}">{label}</a>').format(  # noqa: S704 - intentional HTML in Odoo chatter body; Markup.format() escapes interpolated values
                 url=recording_url, label=_('Слухати запис')
             )
         chatter_target = lead if lead else partner
@@ -446,7 +446,7 @@ class ZadarmaWebhook(http.Controller):
             if chatter_target:
                 poster_uid = call.user_id.id if call.user_id else SUPERUSER_ID
                 chatter_target.with_user(poster_uid).message_post(
-                    body=Markup(
+                    body=Markup(  # noqa: S704 - intentional HTML in Odoo chatter body; Markup.format() escapes interpolated values
                         _('<b>📎 Запис розмови:</b> <a href="{url}">Слухати запис</a>')
                     ).format(url=permanent),
                     subtype_xmlid='mail.mt_note',
