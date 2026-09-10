@@ -4,6 +4,22 @@
 
 ---
 
+## [17.0.1.15.0] — 2026-09-10
+
+### Added
+- **Локальна транскрипція записів розмов (faster-whisper, CPU).** Нові поля `zadarma.call`: `transcript` (текст), `transcript_state` (`pending`/`done`/`failed`, indexed), `transcript_lang`, `transcript_attachment_id`. Метод `_transcribe_call()` розшифровує MP3 локально (модель `small`, `int8`, `device='cpu'`) — без зовнішніх API, щоб не виносити PII клієнтів за межі сервера. Готовий текст поститься внутрішньою нотаткою (`mail.mt_note`) у chatter ліда/партнера, до якого прив'язаний дзвінок.
+- **Cron `ir_cron_transcribe_calls`** (priority 50, кожні 10 хв) — обробляє записи, у яких `recording_url` є, а `transcript_state` порожній/`pending`/`failed`; вікно 30 днів, ліміт 20 за прогін. Стоїть останнім (50), щоб не конкурувати з API-cron-ами Zadarma (10/20/30/40).
+- **Хук у webhook** (`_process_notify_record`): після збереження MP3 ставить `transcript_state='pending'`. Транскрипція НЕ виконується у webhook (це блокувало б HTTP-відповідь Zadarma на десятки секунд) — важку роботу робить cron.
+- **Кнопка `action_transcribe`** — ручний запуск транскрипції для вибраних дзвінків (синхронно).
+- **`requirements.txt`** — фіксує `faster-whisper==1.2.1` у версійному контролі (Odoo-конвенція).
+
+### Notes
+- **Персистентність залежності.** `faster-whisper` встановлюється entrypoint-ом контейнера (`/opt/campscout/entrypoint.sh`, рядок `pip3 install faster-whisper==1.2.1 -q`) при кожному старті, тому переживає `docker compose up --force-recreate`. Кеш моделі Whisper (~460 MB, `small`) живе у `/var/lib/odoo/.cache/huggingface` (bind-mount `./odoo-data`) і теж переживає перестворення.
+- **Продуктивність (PoC на прод-сервері, 4 CPU):** `small` = 57 с на 209 с аудіо (3.6× realtime); `medium` = 137 с (1.5×). Обрано `small` як баланс швидкість/якість для української мови.
+- **Обмеження:** cron обробляє лише дзвінки за останні 30 днів (історичні 2083 записи не транскрибуються автоматично — щоб не займати CPU на місяці). За потреби — ручний `action_transcribe` або разовий backfill-скрипт.
+
+---
+
 ## [17.0.1.14.0] — 2026-06-12
 
 ### Added

@@ -1,0 +1,14 @@
+# Python-залежності модуля zadarma_odoo (Odoo 17).
+#
+# Встановлюються автоматично entrypoint-ом контейнера
+# (/opt/campscout/entrypoint.sh) при кожному старті — тому переживають
+# перестворення контейнера (docker compose up --force-recreate).
+#
+# Якщо розгортаєш модуль в іншому середовищі (не CampScout), встанови вручну:
+#     pip3 install -r requirements.txt
+#
+# faster-whisper — локальна транскрипція записів розмов (CPU, int8).
+# Використовується cron-ом cron_transcribe_calls у models/zadarma_call.py.
+# Модель Whisper (small) завантажується у /var/lib/odoo/.cache/huggingface
+# при першому запуску (~460 MB) і далі береться звідти (bind-mount volume).
+faster-whisper==1.2.1
