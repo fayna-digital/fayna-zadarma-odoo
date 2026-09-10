@@ -9,7 +9,8 @@ from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
 import requests
-from odoo import _, api, fields, models
+from markupsafe import Markup
+from odoo import SUPERUSER_ID, _, api, fields, models
 
 _logger = logging.getLogger(__name__)
 
@@ -120,6 +121,31 @@ class ZadarmaCall(models.Model):
         readonly=True,
     )
     recording_url = fields.Char(string='Запис розмови', readonly=True)
+    transcript = fields.Text(
+        string='Транскрипт',
+        readonly=True,
+        help='Локальна розшифровка запису розмови (faster-whisper, CPU). '
+        'Заповнюється cron-ом cron_transcribe_calls, не webhook-ом.',
+    )
+    transcript_state = fields.Selection(
+        [
+            ('pending', 'В черзі'),
+            ('done', 'Готово'),
+            ('failed', 'Помилка'),
+        ],
+        string='Стан транскрипту',
+        readonly=True,
+        index=True,
+        help='pending — запис є, розшифровки ще немає; done — успішно; '
+        'failed — помилка (буде повторено).',
+    )
+    transcript_lang = fields.Char(string='Мова транскрипту', readonly=True)
+    transcript_attachment_id = fields.Many2one(
+        'ir.attachment',
+        string='Файл транскрипту',
+        readonly=True,
+        help='Повний текст транскрипту, якщо він задовгий для chatter.',
+    )
     color = fields.Integer(
         string='Color Index',
         compute='_compute_color',
@@ -491,6 +517,141 @@ class ZadarmaCall(models.Model):
         _logger.info('Zadarma cron: %d candidates for recording recovery', len(candidates))
         candidates.action_recover_recording()
 
+    # --- transcription (local faster-whisper, CPU) -------------------------
+    # Записи розмов розшифровуються ЛОКАЛЬНО (faster-whisper, int8, CPU) —
+    # без зовнішніх API, щоб не виносити PII клієнтів за межі сервера.
+    # Транскрипція НЕ робиться у webhook (це блокувало б HTTP-відповідь
+    # Zadarma на десятки секунд) — webhook лише ставить transcript_state
+    # = 'pending', а важку роботу виконує cron_transcribe_calls.
+    # Готовий текст поститься нотаткою (mail.mt_note) у chatter тієї ж
+    # нагоди/партнера, до якої прив'язаний дзвінок (call.lead_id or
+    # call.partner_id) — так само, як це робить _process_notify_record
+    # для самого аудіозапису.
+
+    _TRANSCRIPT_MODEL = 'small'
+
+    def _transcript_audio_path(self):
+        """Return absolute filestore path of the call recording, or None."""
+        self.ensure_one()
+        if not self.recording_url:
+            return None
+        att = (
+            self.env['ir.attachment']
+            .sudo()
+            .search(
+                [
+                    ('res_model', '=', self._name),
+                    ('res_id', '=', self.id),
+                    ('mimetype', 'like', 'audio%'),
+                ],
+                order='id desc',
+                limit=1,
+            )
+        )
+        if not att:
+            return None
+        return att._full_path(att.store_fname)
+
+    def _transcribe_call(self):
+        """Transcribe this call's recording locally; return (text, lang).
+
+        Raises RuntimeError if the recording file is missing or the
+        transcription backend is unavailable. Caller is responsible for
+        persisting the result and setting transcript_state.
+        """
+        self.ensure_one()
+        audio_path = self._transcript_audio_path()
+        if not audio_path:
+            raise RuntimeError(_('Запис розмови відсутній у filestore'))
+        try:
+            from faster_whisper import WhisperModel
+        except ImportError as exc:  # pragma: no cover - optional dependency
+            raise RuntimeError(_('faster-whisper не встановлено на сервері')) from exc
+
+        model = WhisperModel(
+            self._TRANSCRIPT_MODEL,
+            device='cpu',
+            compute_type='int8',
+        )
+        segments, info = model.transcribe(audio_path, beam_size=1, vad_filter=True)
+        text = ' '.join(seg.text.strip() for seg in segments).strip()
+        return text, (info.language or '')
+
+    def _post_transcript_to_chatter(self, text, lang):
+        """Post the transcript as an internal note on the linked lead/partner."""
+        self.ensure_one()
+        target = self.lead_id or self.partner_id
+        if not target:
+            return False
+        poster_uid = self.user_id.id if self.user_id else SUPERUSER_ID
+        header = _('<b>📝 Транскрипт розмови</b> (мова: %(lang)s)') % {'lang': lang or '?'}
+        body = Markup('<p>{header}</p><p>{text}</p>').format(
+            header=header,
+            text=text.replace('\n', '<br/>'),
+        )
+        target.with_user(poster_uid).message_post(
+            body=body,
+            subtype_xmlid='mail.mt_note',
+        )
+        return True
+
+    def action_transcribe(self):
+        """Manual button: transcribe selected calls now (synchronous)."""
+        for call in self:
+            try:
+                text, lang = call._transcribe_call()
+            except Exception as exc:  # noqa: BLE001 - surface to user
+                call.sudo().write({'transcript_state': 'failed'})
+                _logger.warning(
+                    'Zadarma: transcription failed for call %s: %s',
+                    call.call_id,
+                    exc,
+                )
+                continue
+            call.sudo().write(
+                {
+                    'transcript': text,
+                    'transcript_lang': lang,
+                    'transcript_state': 'done',
+                }
+            )
+            call._post_transcript_to_chatter(text, lang)
+        return True
+
+    @api.model
+    def cron_transcribe_calls(self, days=30, limit=20):
+        """Scheduled: transcribe recordings that have no transcript yet."""
+        cutoff = datetime.now() - timedelta(days=days)
+        candidates = self.sudo().search(
+            [
+                ('recording_url', '!=', False),
+                ('transcript_state', 'in', [False, 'pending', 'failed']),
+                ('date_start', '>=', cutoff),
+            ],
+            order='date_start desc',
+            limit=limit,
+        )
+        _logger.info('Zadarma cron: %d candidates for transcription', len(candidates))
+        for call in candidates:
+            try:
+                text, lang = call._transcribe_call()
+            except Exception as exc:  # noqa: BLE001 - keep cron alive
+                call.sudo().write({'transcript_state': 'failed'})
+                _logger.warning(
+                    'Zadarma: transcription failed for call %s: %s',
+                    call.call_id,
+                    exc,
+                )
+                continue
+            call.sudo().write(
+                {
+                    'transcript': text,
+                    'transcript_lang': lang,
+                    'transcript_state': 'done',
+                }
+            )
+            call._post_transcript_to_chatter(text, lang)
+
     # --- user_id backfill (PR #5) ------------------------------------------
     # 488 outbound calls (з 1201, 2026-05-25) мають user_id=NULL — створені
     # до multi-ext mapping (PR #4). Statistics API `/v1/statistics/pbx/`
@@ -541,7 +702,9 @@ class ZadarmaCall(models.Model):
                     resp = requests.get(url, headers=headers, timeout=15)
                 except requests.RequestException:
                     _logger.exception(
-                        'Zadarma stats fetch failed (attempt %d, date %s)', attempt, date_str
+                        'Zadarma stats fetch failed (attempt %d, date %s)',
+                        attempt,
+                        date_str,
                     )
                     if attempt >= _API_MAX_RETRIES:
                         return all_stats
@@ -583,7 +746,7 @@ class ZadarmaCall(models.Model):
         прохід не торкне вже заповнених рядків.
         """
         pending = self.filtered(
-            lambda c: c.call_id and c.direction == 'outbound' and not c.user_id and c.date_start
+            lambda c: (c.call_id and c.direction == 'outbound' and not c.user_id and c.date_start)
         )
         if not pending:
             return {
@@ -693,7 +856,8 @@ class ZadarmaCall(models.Model):
             limit=limit,
         )
         _logger.info(
-            'Zadarma cron: %d candidates for partner.user_id fallback', len(inbound_candidates)
+            'Zadarma cron: %d candidates for partner.user_id fallback',
+            len(inbound_candidates),
         )
         inbound_candidates.action_backfill_user_id_from_partner()
 
@@ -770,5 +934,8 @@ class ZadarmaCall(models.Model):
             order='date_start desc',
             limit=limit,
         )
-        _logger.info('Zadarma cron: %d orphan calls candidates for partner re-match', len(orphans))
+        _logger.info(
+            'Zadarma cron: %d orphan calls candidates for partner re-match',
+            len(orphans),
+        )
         orphans.action_rematch_orphan()

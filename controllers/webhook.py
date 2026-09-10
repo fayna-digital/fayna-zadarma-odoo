@@ -21,7 +21,13 @@ _SIGNATURE_HEADERS = ('Signature', 'X-Signature', 'Zadarma-Signature')
 
 
 class ZadarmaWebhook(http.Controller):
-    @http.route('/zadarma/webhook', type='http', auth='public', methods=['GET', 'POST'], csrf=False)
+    @http.route(
+        '/zadarma/webhook',
+        type='http',
+        auth='public',
+        methods=['GET', 'POST'],
+        csrf=False,
+    )
     def zadarma_webhook(self, **kwargs):
         params = request.params
         if request.httprequest.method == 'GET' and params.get('zd_echo'):
@@ -36,7 +42,9 @@ class ZadarmaWebhook(http.Controller):
             _logger.exception('Zadarma webhook: signature verification error (non-blocking)')
 
         _logger.info(
-            'Zadarma webhook received: event=%s, params=%s', params.get('event'), dict(params)
+            'Zadarma webhook received: event=%s, params=%s',
+            params.get('event'),
+            dict(params),
         )
 
         event = params.get('event')
@@ -146,7 +154,10 @@ class ZadarmaWebhook(http.Controller):
                 env['res.users']
                 .sudo()
                 .search(
-                    [('login', '=', _MISSED_CALL_FALLBACK_LOGIN), ('active', '=', True)],
+                    [
+                        ('login', '=', _MISSED_CALL_FALLBACK_LOGIN),
+                        ('active', '=', True),
+                    ],
                     limit=1,
                 )
             )
@@ -186,7 +197,15 @@ class ZadarmaWebhook(http.Controller):
         )
 
     def _post_chatter(
-        self, lead, partner, direction, phone, duration, status, recording_url=None, user=None
+        self,
+        lead,
+        partner,
+        direction,
+        phone,
+        duration,
+        status,
+        recording_url=None,
+        user=None,
     ):
         direction_label = _('Вихідний') if direction == 'outbound' else _('Вхідний')
         minutes, seconds = divmod(duration, 60)
@@ -205,7 +224,12 @@ class ZadarmaWebhook(http.Controller):
                 'Тривалість: {duration}<br/>'
                 'Статус: {status}'
             )
-        ).format(direction=direction_label, phone=phone, duration=duration_str, status=status_label)
+        ).format(
+            direction=direction_label,
+            phone=phone,
+            duration=duration_str,
+            status=status_label,
+        )
         if recording_url:
             body += Markup('<br/><a href="{url}">{label}</a>').format(  # noqa: S704 - intentional HTML in Odoo chatter body; Markup.format() escapes interpolated values
                 url=recording_url, label=_('Слухати запис')
@@ -328,7 +352,8 @@ class ZadarmaWebhook(http.Controller):
                 self._create_missed_call_activity(zcall, lead, partner)
             except Exception:
                 _logger.exception(
-                    'Zadarma: missed-call activity creation failed for call_id=%s', call_id
+                    'Zadarma: missed-call activity creation failed for call_id=%s',
+                    call_id,
                 )
 
     def _process_outbound_call_end(self, data):
@@ -407,7 +432,13 @@ class ZadarmaWebhook(http.Controller):
         )
         _logger.info('Zadarma: Saved outbound call for %s by SIP %s', phone, sip)
         self._post_chatter(
-            lead, partner, 'outbound', phone, duration, data.get('disposition'), user=user
+            lead,
+            partner,
+            'outbound',
+            phone,
+            duration,
+            data.get('disposition'),
+            user=user,
         )
         # Missed outbound → "Передзвонити" activity (idempotent via zadarma_call_id).
         if data.get('disposition') == 'cancel':
@@ -415,7 +446,8 @@ class ZadarmaWebhook(http.Controller):
                 self._create_missed_call_activity(zcall, lead, partner)
             except Exception:
                 _logger.exception(
-                    'Zadarma: missed-call activity creation failed for call_id=%s', call_id
+                    'Zadarma: missed-call activity creation failed for call_id=%s',
+                    call_id,
                 )
 
     def _process_notify_record(self, data):
@@ -440,7 +472,10 @@ class ZadarmaWebhook(http.Controller):
             return
         permanent = call._zadarma_download_recording(temp_url)
         if permanent:
-            call.sudo().write({'recording_url': permanent})
+            # Mark for local Whisper transcription. We deliberately do NOT
+            # transcribe here: it takes tens of seconds on CPU and would block
+            # the HTTP response to Zadarma. cron_transcribe_calls picks it up.
+            call.sudo().write({'recording_url': permanent, 'transcript_state': 'pending'})
             _logger.info('Zadarma: Saved recording for call %s', pbx_call_id)
             chatter_target = call.lead_id or call.partner_id
             if chatter_target:
