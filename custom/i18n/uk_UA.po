@@ -1,0 +1,602 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* binotel_connect
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 17.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2023-03-17 16:14+0000\n"
+"PO-Revision-Date: 2023-03-17 16:14+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_kanban
+msgid "<b>Company id:</b>"
+msgstr "<b>Компанія:</b>"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_kanban
+msgid "<b>Contact:</b>"
+msgstr "<b>Контакт:</b>"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_kanban
+msgid "<b>Number employee:</b>"
+msgstr "<b>Номер оператора:</b>"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_kanban
+msgid "<b>Phone:</b>"
+msgstr "<b>Телефон:</b>"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_kanban
+msgid ""
+"<br/>\n"
+"                                    <b>Call start date:</b>"
+msgstr ""
+"<br/>\n"
+"                                    <b>Час початку дзвінка:</b>"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_kanban
+msgid ""
+"<br/>\n"
+"                                    <b>Call type:</b>"
+msgstr ""
+"<br/>\n"
+"                                    <b>Тип дзвінка:</b>"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__message_needaction
+msgid "Action Needed"
+msgstr ""
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__active
+msgid "Active"
+msgstr "Активний"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_search
+msgid "Archived"
+msgstr "Заархівовані"
+
+#. module: binotel_connect
+#: model:ir.model,name:binotel_connect.model_ir_attachment
+msgid "Attachment"
+msgstr "Прикріплення"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__audio_info
+msgid "Audio Info"
+msgstr "Аудіо"
+
+#. module: binotel_connect
+#: model:ir.actions.server,name:binotel_connect.ir_cron_audio_cron_ir_actions_server
+#: model:ir.cron,cron_name:binotel_connect.ir_cron_audio_cron
+#: model:ir.cron,name:binotel_connect.ir_cron_audio_cron
+msgid "Audio cron"
+msgstr "Аудіо крон"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_res_config_settings__auto_archive_calls
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Auto archive calls"
+msgstr "Автоматична архівація дзвінків"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_res_config_settings__auto_delete_calls
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Auto delete calls"
+msgstr "Автоматичне видалення дзвінків"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Auto install module CRM"
+msgstr "Автоматичне встановлення модуля CRM"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Auto install module Helpdesk if exist on system"
+msgstr "Автоматичне встановлення модуля Helpdesk, якщо існує в системі"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Binotel"
+msgstr "Бінотел"
+
+#. module: binotel_connect
+#: model:ir.actions.act_window,name:binotel_connect.binotel_integration_action_window
+#: model:ir.ui.menu,name:binotel_connect.binotel_main_menu
+#: model:ir.ui.menu,name:binotel_connect.binotel_menu_root
+msgid "Binotel Integration"
+msgstr "Інтеграція Бінотел"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_ir_attachment__binotel_phone
+msgid "Binotel Phone"
+msgstr "Бінотел телефон"
+
+#. module: binotel_connect
+#: model:res.groups,name:binotel_connect.group_add_admin
+msgid "Binotel administrator"
+msgstr "Бінотел адміністратор"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_res_company__binotel_company_id
+msgid "Binotel company id"
+msgstr "Ідентифікатор компанії Бінотел"
+
+#. module: binotel_connect
+#: model:ir.module.category,name:binotel_connect.binotel_gr
+msgid "Binotel integration setting"
+msgstr "Налаштування інтеграції Бінотел"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_res_company__binotel_key
+msgid "Binotel key"
+msgstr "Ключ компанії Бінотел"
+
+#. module: binotel_connect
+#: model:res.groups,name:binotel_connect.group_add_officer
+msgid "Binotel officer"
+msgstr "Бінотел менеджер"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_res_company__binotel_secret
+msgid "Binotel secret"
+msgstr "Секрет компанії Бінотел"
+
+#. module: binotel_connect
+#: model:ir.actions.act_window,name:binotel_connect.binotel_stage_action_window
+msgid "Binotel stage"
+msgstr "Статус"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_form
+msgid "Call Details"
+msgstr "Деталі дзвінка"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__call_end_info
+msgid "Call End Info"
+msgstr "Кінцева інформація по дзвінку"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__call_start_info
+msgid "Call Start Info"
+msgstr "Початкова інформація по дзвінку"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__call_id
+msgid "Call id"
+msgstr "Ідентифікаційний номер дзвінка"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__call_time
+msgid "Call time"
+msgstr "Час дзвінка"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__call_type
+msgid "Call type"
+msgstr "Тип дзвінка"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_res_partner__binotel_count_string
+#: model:ir.model.fields,field_description:binotel_connect.field_res_users__binotel_count_string
+msgid "Calls"
+msgstr "Дзвінки"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Calls Management"
+msgstr "Налаштування дзвінків"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_transfer
+msgid "Cancel"
+msgstr "Відмінити"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__check_audio
+msgid "Check Audio"
+msgstr "Check Audio"
+
+#. module: binotel_connect
+#: model:ir.model,name:binotel_connect.model_res_company
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_search
+msgid "Companies"
+msgstr "Компанії"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__company_id
+#: model:ir.ui.menu,name:binotel_connect.binotel_menu_company
+msgid "Company"
+msgstr "Компанія"
+
+#. module: binotel_connect
+#: model:ir.model,name:binotel_connect.model_res_config_settings
+msgid "Config Settings"
+msgstr "Налаштування"
+
+#. module: binotel_connect
+#: model:ir.model,name:binotel_connect.model_res_partner
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__contact_id
+msgid "Contact"
+msgstr "Контакт"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_search
+msgid "Contacts"
+msgstr "Контакти"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__create_uid
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_stage__create_uid
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_transfer__create_uid
+msgid "Created by"
+msgstr "Створено"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__create_date
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_stage__create_date
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_transfer__create_date
+msgid "Created on"
+msgstr "Створено"
+
+#. module: binotel_connect
+#: model:ir.actions.server,name:binotel_connect.ir_cron_cron_delete_and_archive_records_ir_actions_server
+#: model:ir.cron,cron_name:binotel_connect.ir_cron_cron_delete_and_archive_records
+#: model:ir.cron,name:binotel_connect.ir_cron_cron_delete_and_archive_records
+msgid "Cron auto delete and archive records"
+msgstr "Крон автоматичного видалення і архівування записів"
+
+#. module: binotel_connect
+#: model:ir.actions.server,name:binotel_connect.ir_cron_cron_false_records_ir_actions_server
+#: model:ir.cron,cron_name:binotel_connect.ir_cron_cron_false_records
+#: model:ir.cron,name:binotel_connect.ir_cron_cron_false_records
+msgid "Cron auto delete false records"
+msgstr "Крон автоматичного видалення порожніх записів"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_search
+msgid "Date"
+msgstr "Дата"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_stage__dev_name
+msgid "Dev Name"
+msgstr "Технічна назва"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__display_name
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_stage__display_name
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_transfer__display_name
+msgid "Display Name"
+msgstr "Назва"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__employee_id
+msgid "Employee"
+msgstr "Працівник"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__number_employee
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_search
+msgid "Employee number"
+msgstr "Номер оператора"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__history_attachment_ids
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_form
+msgid "History"
+msgstr "Історія"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__id
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_stage__id
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_transfer__id
+msgid "ID"
+msgstr ""
+
+#. module: binotel_connect
+#: model:ir.model.fields.selection,name:binotel_connect.selection__binotel_integration__call_type__incoming
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_search
+msgid "Incoming"
+msgstr "Вхідний"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration____last_update
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_stage____last_update
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_transfer____last_update
+msgid "Last Modified on"
+msgstr ""
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__write_uid
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_stage__write_uid
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_transfer__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__write_date
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_stage__write_date
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_transfer__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_stage__name
+msgid "Name"
+msgstr "Назва"
+
+#. module: binotel_connect
+#: model:ir.model.fields.selection,name:binotel_connect.selection__binotel_integration__call_type__outgoing
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_search
+msgid "Outgoing"
+msgstr "Вихідний"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__phone
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_transfer__phone
+#: model:ir.model.fields,field_description:binotel_connect.field_res_partner__phone
+#: model:ir.model.fields,field_description:binotel_connect.field_res_users__phone
+msgid "Phone"
+msgstr "Телефон"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_pivot
+msgid "Pipeline Analysis"
+msgstr "Аналіз дзвінків по номерам"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__activity_user_id
+msgid "Responsible User"
+msgstr "Користувач"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_search
+msgid "Search"
+msgstr "Пошук"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_stage__sequence
+msgid "Sequence"
+msgstr "Послідовність"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Set time archive calls"
+msgstr "Архівувати дзвінки після"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Set time to delete calls"
+msgstr "Видаляти дзвінки після"
+
+#. module: binotel_connect
+#: model:ir.ui.menu,name:binotel_connect.binotel_menu_setting
+msgid "Setting"
+msgstr "Налаштування"
+
+#. module: binotel_connect
+#: model:ir.actions.act_window,name:binotel_connect.binotel_config_settings_action
+#: model:ir.ui.menu,name:binotel_connect.binotel_config_settings_menu_action
+msgid "Settings"
+msgstr "Налаштування"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__stage
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__stage_id
+#: model:ir.ui.menu,name:binotel_connect.binotel_menu_stage
+msgid "Stage"
+msgstr "Статус"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__call_start_date
+msgid "Start date"
+msgstr "Час початку дзвінка"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_graph
+msgid "Tasks"
+msgstr "Задачі"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_res_config_settings__time_to_archive
+msgid "Time to archive calls"
+msgstr "Період до архівації дзвінків"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_res_config_settings__time_to_delete
+msgid "Time to delete calls"
+msgstr "Період до видалення дзвінків"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_transfer
+msgid "Transfer"
+msgstr "Переадресація дзвінка"
+
+#. module: binotel_connect
+#: model:ir.actions.act_window,name:binotel_connect.act_binotel_transfer
+#: model:ir.model,name:binotel_connect.model_binotel_transfer
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_form
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_transfer
+msgid "Transfer call"
+msgstr "Переадресація дзвінка"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.binotel_transfer
+msgid "Transfer call."
+msgstr "Переадресація дзвінка"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_integration__wait_time
+msgid "Wait time"
+msgstr "Час очікування"
+
+#. module: binotel_connect
+#: model:ir.model,name:binotel_connect.model_binotel_integration
+msgid "binotel.integration"
+msgstr "Бінотел інтеграція"
+
+#. module: binotel_connect
+#: model:ir.model,name:binotel_connect.model_binotel_stage
+msgid "binotel.stage"
+msgstr "Бінотел статуси"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "weeks"
+msgstr "тижні"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_res_config_settings__binotel_source_id
+msgid "UTM source for calls"
+msgstr "Джерело UTM для лідів Бінотел"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "<span>UTM source for Binotel leads</span><br/>"
+msgstr "<span>Джерело UTM для лідів Бінотел</span><br/>"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Archive calls history"
+msgstr "Архівувати історію дзвінків"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Set time delete calls"
+msgstr "Видаляти дзвінки після"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "UTM source for leads"
+msgstr "Джерело UTM для лідів"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "UTM source"
+msgstr "Джерело UTM"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Delete calls history"
+msgstr "Видаляти історію дзвінків"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Create leads for incoming calls"
+msgstr "Створювати ліди для вхідних дзвінків"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Add leads"
+msgstr "Створення лідів"
+
+#. module: binotel_connect
+#: model:ir.model,name:binotel_connect.model_binotel_log
+msgid "Binotel integration log"
+msgstr "Лог Бінотел"
+
+#. module: binotel_connect
+#: model:ir.actions.act_window,name:binotel_connect.binotel_log_action_window
+msgid "Binotel log"
+msgstr "Лог Бінотел"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_log__event_time
+msgid "Event time"
+msgstr "Час події"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_log__event_type
+msgid "Event type"
+msgstr "Тип події"
+
+#. module: binotel_connect
+#: model:ir.ui.menu,name:binotel_connect.binotel_menu_log
+msgid "Log"
+msgstr "Лог"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_log__send_data
+msgid "Send data"
+msgstr "Відправлені дані"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_binotel_log__received_data
+msgid "received data"
+msgstr "Отримані дані"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "When to create leads"
+msgstr "Коли створювати ліди / нагоди"
+
+#. module: binotel_connect
+#. odoo-python
+#: code:addons/binotel_connect/models/res_config_settings.py:0
+#: model:ir.model.fields.selection,name:binotel_connect.selection__res_config_settings__add_leads_condition__on_audio_received
+#, python-format
+msgid "On audio received"
+msgstr "Коли отримано аудіо"
+
+#. module: binotel_connect
+#. odoo-python
+#: code:addons/binotel_connect/models/res_config_settings.py:0
+#: model:ir.model.fields.selection,name:binotel_connect.selection__res_config_settings__add_leads_condition__on_call_end
+#, python-format
+msgid "On call end"
+msgstr "Коли дзвінок завершений"
+
+#. module: binotel_connect
+#. odoo-python
+#: code:addons/binotel_connect/models/res_config_settings.py:0
+#: model:ir.model.fields.selection,name:binotel_connect.selection__res_config_settings__lead_type__opportunity
+#, python-format
+msgid "Opportunity"
+msgstr "Нагода"
+
+#. module: binotel_connect
+#. odoo-python
+#: code:addons/binotel_connect/models/res_config_settings.py:0
+#: model:ir.model.fields.selection,name:binotel_connect.selection__res_config_settings__lead_type__lead
+#, python-format
+msgid "Lead"
+msgstr "Лід"
+
+#. module: binotel_connect
+#: model:ir.model.fields,field_description:binotel_connect.field_res_config_settings__add_leads_condition
+#: model:ir.model.fields,field_description:binotel_connect.field_res_config_settings__lead_type
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Lead type"
+msgstr "Тип ліда"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Lead type for incoming calls"
+msgstr "Тип ліда для вхідних дзвінків"
+
+#. module: binotel_connect
+#: model_terms:ir.ui.view,arch_db:binotel_connect.res_config_settings_view_form_inherit
+msgid "Condition to create leads"
+msgstr "Умова для створення лідів"
+
+#. module: binotel_connect
+#. odoo-python
+#: code:addons/binotel_connect/controllers/controllers.py:0
+#: code:addons/binotel_connect/models/binotel.py:0
+#, python-format
+msgid "Call with"
+msgstr "Розмова по телефону з"

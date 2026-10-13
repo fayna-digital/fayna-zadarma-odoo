@@ -1,0 +1,238 @@
+<odoo>
+    <data>
+        <record model="ir.ui.view" id="binotel_tree">
+            <field name="name">binotel tree</field>
+            <field name="model">binotel.integration</field>
+            <field name="arch" type="xml">
+                <tree default_order="create_date desc">
+                    <field name="contact_id"/>
+                    <field name="phone"/>
+                    <field name="number_employee"/>
+                    <field name="company_id"/>
+                    <field name="wait_time" widget="float_time"/>
+                    <field name="call_time" widget="float_time"/>
+                    <field name="call_type"/>
+                    <field name="call_start_date"/>
+                </tree>
+            </field>
+        </record>
+
+        <record model="ir.ui.view" id="binotel_kanban">
+            <field name="name">binotel kanban</field>
+            <field name="model">binotel.integration</field>
+            <field name="arch" type="xml">
+                <kanban default_group_by="stage_id" class="o_kanban_small_column o_kanban_project_tasks" sample="1"
+                        default_order="create_date desc">
+                    <field name="stage_id"/>
+                    <field name="phone"/>
+                    <field name="contact_id"/>
+                    <field name="number_employee"/>
+                    <field name="company_id"/>
+                    <field name="call_type"/>
+                    <field name="call_start_date"/>
+                    <templates>
+                        <t t-name="kanban-box">
+                            <div t-attf-class="oe_kanban_global_click o_has_icon oe_kanban_content oe_kanban_card">
+                                <button name="arrow_button" type="object" class="fa fa-arrow-down text-success"
+                                        style="transform: rotate(-45deg); border: 0px; background-color: white"
+                                        invisible="stage != 'done' or call_type != 'incoming'"/>
+                                <button name="arrow_button" type="object" class="fa fa-arrow-down text-danger"
+                                        style="transform: rotate(-45deg); border: 0px; background-color: white"
+                                        invisible="stage != 'cancel' or call_type != 'incoming'"/>
+                                <button name="arrow_button" type="object" class="fa fa-arrow-down text-info"
+                                        style="transform: rotate(-45deg); border: 0px; background-color: white"
+                                        invisible="stage != 'in_progress' or call_type != 'incoming'"/>
+                                <button name="arrow_button" type="object" class="fa fa-arrow-up text-success"
+                                        style="transform: rotate(45deg); border: 0px; background-color: white"
+                                        invisible="stage != 'done' or call_type != 'outgoing'"/>
+                                <button name="arrow_button" type="object" class="fa fa-arrow-up text-danger"
+                                        style="transform: rotate(45deg); border: 0px; background-color: white"
+                                        invisible="stage != 'cancel' or call_type != 'outgoing'"/>
+                                <button name="arrow_button" type="object" class="fa fa-arrow-up text-info"
+                                        style="transform: rotate(45deg); border: 0px; background-color: white" title=""
+                                        invisible="stage != 'in_progress' or call_type != 'outgoing'"/>
+                                <div class="o_kanban_primary_right">
+                                    <h5 class="text-left">
+                                        <b>Contact:</b>
+                                        <field name="contact_id"/>
+                                    </h5>
+                                    <p style="color:#4B0082">
+                                        <b>Phone:</b>
+                                        <field name="phone"/>
+                                    </p>
+                                    <b>Company id:</b>
+                                    <field name="company_id"/>
+                                    <br/>
+                                </div>
+                                <div class="o_kanban_primary_left">
+                                    <b>Number employee:</b>
+                                    <field name="number_employee"/>
+                                    <br/>
+                                    <b>Call type:</b>
+                                    <field name="call_type"/>
+                                    <br/>
+                                    <b>Call start date:</b>
+                                    <field name="call_start_date"/>
+                                </div>
+                            </div>
+                            <field name="stage" invisible="1"/>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+
+        <record model="ir.ui.view" id="binotel_form">
+            <field name="name">binotel form</field>
+            <field name="model">binotel.integration</field>
+            <field name="arch" type="xml">
+                <form>
+                    <header>
+                        <button name="%(binotel_connect.act_binotel_transfer)d" context="{'contact_id': contact_id}"
+                                class="btn btn-info" type="action" string="Transfer call"
+                                invisible="stage != 'in_progress'"/>
+                        <field name="stage_id" widget="statusbar" coptions="{'clickable': '1'}"/>
+                        <field name="stage" invisible="1"/>
+                    </header>
+                    <sheet>
+                        <button name="arrow_button" type="object" class="fa fa-arrow-down text-success"
+                                style="font-size: 30px; transform: rotate(-45deg)"
+                                invisible="stage != 'done' or call_type != 'incoming'"/>
+                        <button name="arrow_button" type="object" class="fa fa-arrow-down text-danger"
+                                style="font-size: 30px; transform: rotate(-45deg)"
+                                invisible="stage != 'cancel' or call_type != 'incoming'"/>
+                        <button name="arrow_button" type="object" class="fa fa-arrow-down text-info"
+                                style="font-size: 30px; transform: rotate(-45deg)"
+                                invisible="stage != 'in_progress' or call_type != 'incoming'"/>
+                        <button name="arrow_button" type="object" class="fa fa-arrow-up text-success"
+                                style="font-size: 30px; transform: rotate(45deg)"
+                                invisible="stage != 'done' or call_type != 'outgoing'"/>
+                        <button name="arrow_button" type="object" class="fa fa-arrow-up text-danger"
+                                style="font-size: 30px; transform: rotate(45deg)"
+                                invisible="stage != 'cancel' or call_type != 'outgoing'"/>
+                        <button name="arrow_button" type="object" class="fa fa-arrow-up text-info"
+                                style="font-size: 30px; transform: rotate(45deg)" title=""
+                                invisible="stage != 'in_progress' or call_type != 'outgoing'"/>
+                        <group>
+                            <group>
+                                <field name="phone"/>
+                                <field name="contact_id"/>
+                                <field name="active" invisible="1"/>
+                            </group>
+                            <group>
+                                <field name="number_employee"/>
+                                <field name="employee_id"/>
+                                <field name="company_id"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Call Details">
+                                <group>
+                                    <group>
+                                        <field name="call_type"/>
+                                        <field name="call_id"/>
+                                    </group>
+                                    <group>
+                                        <field name="call_start_date"/>
+                                        <field name="wait_time" widget="float_time"/>
+                                        <field name="call_time" widget="float_time"/>
+                                    </group>
+                                </group>
+                            </page>
+                            <page string="History">
+                                <field name="history_attachment_ids">
+                                    <tree create="0">
+                                        <field name="name"/>
+                                        <field name="datas"/>
+                                    </tree>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <div class="oe_chatter">
+                        <field name="message_follower_ids" widget="mail_followers"/>
+                        <field name="activity_ids" widget="mail_activity"/>
+                        <field
+                                name="message_ids"
+                                widget="mail_thread"
+                                options="{'post_refresh': 'recipients', 'open_attachments': True}"
+                        />
+                    </div>
+                </form>
+            </field>
+        </record>
+
+        <record id="binotel_pivot" model="ir.ui.view">
+            <field name="name">Binotel Integration</field>
+            <field name="model">binotel.integration</field>
+            <field name="priority">60</field>
+            <field name="arch" type="xml">
+                <pivot string="Pipeline Analysis" sample="1">
+                    <field name="create_date" interval="month" type="col"/>
+                    <field name="contact_id" type="row"/>
+                </pivot>
+            </field>
+        </record>
+
+        <record id="binotel_graph" model="ir.ui.view">
+            <field name="name">binotel.graph</field>
+            <field name="model">binotel.integration</field>
+            <field name="arch" type="xml">
+                <graph string="Tasks" sample="1">
+                    <field name="stage_id"/>
+                </graph>
+            </field>
+        </record>
+
+        <record model="ir.ui.view" id="binotel_search">
+            <field name="name">Binotel Integration search</field>
+            <field name="model">binotel.integration</field>
+            <field name="arch" type="xml">
+                <search string="Search">
+                    <filter string="Incoming" name="incoming"
+                            domain="[('call_type','=', 'incoming')]"/>
+                    <filter string="Outgoing" name="outgoing"
+                            domain="[('call_type','=', 'outgoing')]"/>
+                    <filter string="Archived" name="archived"
+                            domain="[('active','=', False)]"/>
+                    <field name="contact_id"/>
+                    <field name="phone"/>
+                    <field name="number_employee"/>
+                    <field name="company_id"/>
+                    <field name="call_id"/>
+                    <group string="Group By">
+                        <filter string="Employee number" name="group_by_operators"
+                                context="{'group_by': 'number_employee'}"/>
+                        <filter string="Contacts" name="group_by_contacts" context="{'group_by': 'contact_id'}"/>
+                        <filter string="Companies" name="group_by_companies" context="{'group_by': 'company_id'}"/>
+                        <filter string="Date" name="group_by_dates" context="{'group_by': 'create_date'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <record model="ir.actions.act_window" id="binotel_integration_action_window">
+            <field name="name">Binotel Integration</field>
+            <field name="res_model">binotel.integration</field>
+            <field name="view_mode">tree,kanban,form,pivot,graph</field>
+        </record>
+
+
+        <menuitem name="Binotel Integration"
+                  id="binotel_menu_root"
+                  web_icon="binotel_connect,static/img/odoo_icon.png"
+                  action="binotel_integration_action_window"/>
+
+        <menuitem name="Binotel Integration"
+                  id="binotel_main_menu"
+                  parent="binotel_menu_root"
+                  action="binotel_integration_action_window"/>
+
+        <menuitem name="Setting"
+                  id="binotel_menu_setting"
+                  parent="binotel_connect.binotel_menu_root"
+                  action="base.action_res_company_form"
+                  groups="binotel_connect.group_add_admin"/>
+    </data>
+</odoo>

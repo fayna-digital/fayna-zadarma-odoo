@@ -1,0 +1,25 @@
+<odoo>
+    <data>
+        <record model="ir.ui.view" id="binotel_stage_list">
+            <field name="name">binotel stage list</field>
+            <field name="model">binotel.stage</field>
+            <field name="arch" type="xml">
+                <tree>
+                    <field name="name"/>
+                    <field name="sequence"/>
+                </tree>
+            </field>
+        </record>
+
+        <record model="ir.actions.act_window" id="binotel_stage_action_window">
+            <field name="name">Binotel stage</field>
+            <field name="res_model">binotel.stage</field>
+            <field name="view_mode">tree,form</field>
+        </record>
+
+        <menuitem name="Stage"
+                  id="binotel_menu_stage"
+                  parent="binotel_connect.binotel_menu_setting"
+                  action="binotel_stage_action_window"/>
+    </data>
+</odoo>

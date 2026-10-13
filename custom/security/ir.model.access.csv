@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_binotel_integration_officer,binotel_integration_officer,model_binotel_integration,binotel_connect.group_add_officer,1,1,1,1
+access_binotel_stage_officer,binotel_stage_officer,model_binotel_stage,binotel_connect.group_add_officer,1,0,0,0
+access_binotel_transfer,binotel_transfer,model_binotel_transfer,binotel_connect.group_add_officer,1,1,1,1
+
+access_binotel_integration_admin,binotel_integration_admin,model_binotel_integration,binotel_connect.group_add_admin,1,1,1,1
+access_binotel_stage_admin,binotel_stage_admin,model_binotel_stage,binotel_connect.group_add_admin,1,1,1,1
+access_binotel_log_admin,binotel_log_admin,model_binotel_log,binotel_connect.group_add_admin,1,1,1,1

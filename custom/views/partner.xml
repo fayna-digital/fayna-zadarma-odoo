@@ -1,0 +1,25 @@
+<odoo>
+    <data>
+        <record id="view_partner_form_inherit" model="ir.ui.view">
+            <field name="name">view_partner_form</field>
+            <field name="model">res.partner</field>
+            <field name="inherit_id" ref="base.view_partner_form"/>
+            <field name="arch" type="xml">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_view_binotel_tickets" type="object" class="oe_stat_button"
+                            icon="fa-phone">
+                        <field name="binotel_count_string" widget="statinfo"/>
+                    </button>
+                </div>
+                <xpath expr="//field[@name='phone']" position="after">
+                    <button name="get_call" type="object" invisible="phone == False"
+                            class="fa fa-phone text-gray"/>
+                </xpath>
+                <xpath expr="//field[@name='mobile']" position="after">
+                    <button name="get_call_mobile" type="object" invisible="mobile == False"
+                            class="fa fa-phone text-gray"/>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>

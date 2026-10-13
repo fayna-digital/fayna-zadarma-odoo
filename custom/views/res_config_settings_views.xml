@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_inherit" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.binotel</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="50"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+
+                <app data-string="Binotel" string="Binotel" name="binotel_connect">
+
+                    <block title="CRM" name="binotel_connect.crm">
+                        <setting string="Add leads">
+                            <field name="add_leads"/>
+                            <div class="content-group"  id="binotel_connect.add_leads">
+                                <div class="o_light_label">Create leads for incoming calls</div>
+                            </div>
+                        </setting>
+                        <setting string="Lead type" invisible="not add_leads">
+                            <field name="lead_type"/>
+                            <div class="content-group"  id="binotel_connect.lead_type">
+                                <div class="o_light_label">Lead type for incoming calls</div>
+                            </div>
+                        </setting>
+                        <setting string="When to create leads" invisible="not add_leads">
+                            <field name="add_leads_condition"/>
+                            <div class="content-group"  id="binotel_connect.add_leads_condition">
+                                <div class="o_light_label">Condition to create leads</div>
+                            </div>
+                        </setting>
+                        <setting string="UTM source">
+                            <field name="binotel_source_id"/>
+                            <div class="content-group"  id="binotel_connect.binotel_source_id">
+                                <div class="light_label">UTM source for leads</div>
+                            </div>
+                        </setting>
+                    </block>
+
+                    <block title="Calls Management" name="binotel_connect.calls_management">
+                        <setting string="Auto archive calls">
+                            <field name="auto_archive_calls"/>
+                            <div class="content-group"  id="binotel_connect.auto_archive_calls">
+                                <div class="o_light_label">Archive calls history</div>
+                            </div>
+                        </setting>
+                        <setting string="Set time archive calls" invisible="not auto_archive_calls">
+                            <field name="time_to_archive"/>
+                            <div class="content-group"  id="binotel_connect.auto_archive_calls">
+                                <div class="o_light_label">weeks</div>
+                            </div>
+                        </setting>
+                        <setting string="Auto delete calls">
+                            <field name="auto_delete_calls"/>
+                            <div class="content-group"  id="binotel_connect.auto_delete_calls">
+                                <div class="light_label">Delete calls history</div>
+                            </div>
+                        </setting>
+                        <setting string="Set time delete calls" invisible="not auto_delete_calls">
+                            <field name="time_to_delete"/>
+                            <div class="content-group"  id="binotel_connect.auto_archive_calls">
+                                <div class="o_light_label">weeks</div>
+                            </div>
+                        </setting>
+                    </block>
+
+                </app>
+
+            </xpath>
+        </field>
+    </record>
+
+    <record id="binotel_config_settings_action" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module' : 'binotel_integration', 'bin_size': False}</field>
+    </record>
+
+    <menuitem id="binotel_config_settings_menu_action" name="Settings" parent="binotel_connect.binotel_menu_setting"
+              sequence="100" action="binotel_config_settings_action" groups="base.group_system"/>
+</odoo>

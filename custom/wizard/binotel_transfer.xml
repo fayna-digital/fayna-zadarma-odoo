@@ -1,0 +1,28 @@
+<?xml version="1.0" ?>
+<odoo>
+    <data>
+        <record id="binotel_transfer" model="ir.ui.view">
+            <field name="name">Transfer call</field>
+            <field name="model">binotel.transfer</field>
+            <field name="arch" type="xml">
+                <form string="Transfer call">
+                    <p>Transfer call.</p>
+                    <group>
+                        <field name="phone"/>
+                    </group>
+                    <footer>
+                        <button name="button_transfer" string="Transfer" type="object" class="oe_highlight" data-hotkey="q"/>
+                        <button string="Cancel" class="btn btn-secondary" special="cancel" data-hotkey="z"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <record id="act_binotel_transfer" model="ir.actions.act_window">
+            <field name="name">Transfer call</field>
+            <field name="res_model">binotel.transfer</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+    </data>
+</odoo>

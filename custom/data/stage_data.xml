@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="binotel_stage_1" model="binotel.stage">
+            <field name="sequence">1</field>
+            <field name="name">In Progress</field>
+            <field name="dev_name">in_progress</field>
+        </record>
+        <record id="binotel_stage_2" model="binotel.stage">
+            <field name="sequence">2</field>
+            <field name="name">Done</field>
+            <field name="dev_name">done</field>
+        </record>
+        <record id="binotel_stage_3" model="binotel.stage">
+            <field name="sequence">3</field>
+            <field name="name">Cancel</field>
+            <field name="dev_name">cancel</field>
+        </record>
+    </data>
+</odoo>

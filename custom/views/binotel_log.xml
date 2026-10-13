@@ -1,0 +1,27 @@
+<odoo>
+    <data>
+        <record model="ir.ui.view" id="binotel_log_list">
+            <field name="name">binotel log</field>
+            <field name="model">binotel.log</field>
+            <field name="arch" type="xml">
+                <tree>
+                    <field name="event_time"/>
+                    <field name="event_type"/>
+                    <field name="send_data"/>
+                    <field name="received_data"/>
+                </tree>
+            </field>
+        </record>
+
+        <record model="ir.actions.act_window" id="binotel_log_action_window">
+            <field name="name">Binotel log</field>
+            <field name="res_model">binotel.log</field>
+            <field name="view_mode">tree,form</field>
+        </record>
+
+        <menuitem name="Log"
+                  id="binotel_menu_log"
+                  parent="binotel_connect.binotel_menu_setting"
+                  action="binotel_log_action_window"/>
+    </data>
+</odoo>
