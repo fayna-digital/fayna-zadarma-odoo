@@ -14,13 +14,8 @@
                     <field name="number" string="Номер" widget="phone"/>
                     <field name="partner_id" string="Контакт" optional="hide"/>
                     <field name="body" string="Текст"/>
-                    <field name="state" string="Статус"
-                           decoration-success="state == 'sent'"
-                           decoration-danger="state == 'error'"
-                           widget="badge"/>
+                    <field name="state" string="Статус" widget="badge"/>
                     <field name="failure_type" string="Причина" optional="hide"/>
-                    <field name="kw_turbosms_sms_or_viber" string="Канал" optional="hide"/>
-                    <field name="kw_turbosms_message_id" string="TurboSMS ID" optional="hide"/>
                     <field name="create_uid" string="Відправник" optional="hide"/>
                 </list>
             </field>
@@ -45,9 +40,6 @@
                                        invisible="state != 'error'"/>
                             </group>
                             <group string="TurboSMS">
-                                <field name="kw_turbosms_message_id" string="Message ID"/>
-                                <field name="kw_turbosms_sms_or_viber" string="Канал"/>
-                                <field name="kw_turbosms_response_status" string="Відповідь API"/>
                                 <field name="create_uid" string="Відправник"/>
                             </group>
                         </group>
@@ -86,7 +78,7 @@
         <record id="action_sms_stats" model="ir.actions.act_window">
             <field name="name">SMS Статистика</field>
             <field name="res_model">sms.sms</field>
-            <field name="view_mode">tree,form</field>
+            <field name="view_mode">list,form</field>
             <field name="view_id" ref="view_sms_stats_tree"/>
             <field name="search_view_id" ref="view_sms_stats_search"/>
             <field name="context">{'search_default_month': 1}</field>

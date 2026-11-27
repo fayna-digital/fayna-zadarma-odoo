@@ -11,8 +11,6 @@
             <field name="code">model.cron_recover_missing_recordings(days=60, limit=100)</field>
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False" />
             <field name="active" eval="True" />
             <field name="priority">10</field>
         </record>
@@ -24,8 +22,6 @@
             <field name="code">model.cron_recover_missing_user_ids(days=60, limit=100)</field>
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False" />
             <field name="active" eval="True" />
             <field name="priority">20</field>
         </record>
@@ -37,8 +33,6 @@
             <field name="code">model.cron_rematch_orphan_leads(days=30, limit=100)</field>
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False" />
             <field name="active" eval="True" />
             <field name="priority">30</field>
         </record>
@@ -50,8 +44,6 @@
             <field name="code">model.cron_rematch_orphan_calls(days=30, limit=200)</field>
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False" />
             <field name="active" eval="True" />
             <field name="priority">40</field>
         </record>
@@ -67,8 +59,6 @@
             <field name="code">model.cron_transcribe_calls(days=30, limit=20)</field>
             <field name="interval_number">10</field>
             <field name="interval_type">minutes</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False" />
             <field name="active" eval="True" />
             <field name="priority">50</field>
         </record>

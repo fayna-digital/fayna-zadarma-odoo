@@ -215,7 +215,7 @@
         <record model="ir.actions.act_window" id="binotel_integration_action_window">
             <field name="name">Binotel Integration</field>
             <field name="res_model">binotel.integration</field>
-            <field name="view_mode">tree,kanban,form,pivot,graph</field>
+            <field name="view_mode">list,kanban,form,pivot,graph</field>
         </record>
 
 

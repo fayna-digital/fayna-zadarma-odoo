@@ -16,7 +16,7 @@
         <record model="ir.actions.act_window" id="binotel_log_action_window">
             <field name="name">Binotel log</field>
             <field name="res_model">binotel.log</field>
-            <field name="view_mode">tree,form</field>
+            <field name="view_mode">list,form</field>
         </record>
 
         <menuitem name="Log"
