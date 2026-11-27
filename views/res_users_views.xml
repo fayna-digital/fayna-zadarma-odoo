@@ -14,13 +14,13 @@
                                    invisible="not zadarma_internal_number"/>
                         </group>
                         <field name="zadarma_extension_ids" context="{'default_user_id': id}">
-                            <tree editable="bottom">
+                            <list editable="bottom">
                                 <field name="internal"/>
                                 <field name="label"/>
                                 <field name="is_primary" widget="boolean_toggle"/>
                                 <field name="active" widget="boolean_toggle"/>
                                 <field name="company_id" groups="base.group_multi_company"/>
-                            </tree>
+                            </list>
                         </field>
                     </page>
                 </xpath>

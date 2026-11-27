@@ -55,9 +55,9 @@ class BinotelIntegration(models.Model):
     kw_phone_cleaned = fields.Char()
     # BonSens
 
-    @api.model
-    def create(self, vals):
-        result = super(BinotelIntegration, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        result = super(BinotelIntegration, self).create(vals_list)
         return result
 
     def compute_stage(self):

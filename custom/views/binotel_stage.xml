@@ -4,10 +4,10 @@
             <field name="name">binotel stage list</field>
             <field name="model">binotel.stage</field>
             <field name="arch" type="xml">
-                <tree>
+                <list>
                     <field name="name"/>
                     <field name="sequence"/>
-                </tree>
+                </list>
             </field>
         </record>
 

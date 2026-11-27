@@ -4,12 +4,12 @@
             <field name="name">binotel log</field>
             <field name="model">binotel.log</field>
             <field name="arch" type="xml">
-                <tree>
+                <list>
                     <field name="event_time"/>
                     <field name="event_type"/>
                     <field name="send_data"/>
                     <field name="received_data"/>
-                </tree>
+                </list>
             </field>
         </record>
 

@@ -90,9 +90,7 @@ class Binotel(http.Controller):
                 model = 'res.partner'
                 web_base_url = request.env['ir.config_parameter'].sudo().get_param('web.base.url')
                 if contact:
-                    link_to_crm_url = (
-                        f'{web_base_url}/web#id={contact.id}&model={model}&view_type=form'
-                    )
+                    link_to_crm_url = f'{web_base_url}/web#id={contact.id}&model={model}'
 
                 response_data = {
                     'customerData': {

@@ -22,8 +22,7 @@ class Partner(models.Model):
     def action_view_binotel_tickets(self):
         return {
             'name': self.name,
-            'view_type': 'form',
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'res_model': 'binotel.integration',
             'type': 'ir.actions.act_window',
             'domain': [('contact_id', '=', self.id)],

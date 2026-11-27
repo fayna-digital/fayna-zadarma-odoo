@@ -4,7 +4,7 @@
             <field name="name">binotel tree</field>
             <field name="model">binotel.integration</field>
             <field name="arch" type="xml">
-                <tree default_order="create_date desc">
+                <list default_order="create_date desc">
                     <field name="contact_id"/>
                     <field name="phone"/>
                     <field name="number_employee"/>
@@ -13,7 +13,7 @@
                     <field name="call_time" widget="float_time"/>
                     <field name="call_type"/>
                     <field name="call_start_date"/>
-                </tree>
+                </list>
             </field>
         </record>
 
@@ -142,10 +142,10 @@
                             </page>
                             <page string="History">
                                 <field name="history_attachment_ids">
-                                    <tree create="0">
+                                    <list create="0">
                                         <field name="name"/>
                                         <field name="datas"/>
-                                    </tree>
+                                    </list>
                                 </field>
                             </page>
                         </notebook>

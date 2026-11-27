@@ -5,7 +5,7 @@
             <field name="name">zadarma.call.tree</field>
             <field name="model">zadarma.call</field>
             <field name="arch" type="xml">
-                <tree class="o_zadarma_call_list" string="Дзвінки"
+                <list class="o_zadarma_call_list" string="Дзвінки"
                       create="0" edit="0" delete="0" duplicate="0"
                       decoration-danger="color_tag == 'spam'"
                       decoration-warning="color_tag == 'voicemail'"
@@ -24,7 +24,7 @@
                     <field name="partner_id" optional="hide"/>
                     <field name="lead_id" optional="hide"/>
                     <field name="recording_url" widget="url" text="Слухати" invisible="not recording_url" optional="hide"/>
-                </tree>
+                </list>
             </field>
         </record>
 
