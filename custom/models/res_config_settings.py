@@ -50,19 +50,19 @@ class ResConfigSettings(models.TransientModel):
     @api.constrains('add_leads')
     def add_crm(self):
         if self.add_leads:
-            irModuleObj = self.env['ir.module.module']
-            irModuleObj.update_list()
-            moduleIds = irModuleObj.search([('state', '!=', 'installed'), ('name', '=', 'crm')])
-            if moduleIds:
-                moduleIds[0].button_immediate_install()
+            ir_module_obj = self.env['ir.module.module']
+            ir_module_obj.update_list()
+            module_ids = ir_module_obj.search([('state', '!=', 'installed'), ('name', '=', 'crm')])
+            if module_ids:
+                module_ids[0].button_immediate_install()
 
     @api.constrains('add_tickets')
     def add_helpdesk(self):
         if self.add_tickets:
-            irModuleObj = self.env['ir.module.module']
-            irModuleObj.update_list()
-            moduleIds = irModuleObj.search(
+            ir_module_obj = self.env['ir.module.module']
+            ir_module_obj.update_list()
+            module_ids = ir_module_obj.search(
                 [('state', '!=', 'installed'), ('name', '=', 'helpdesk_mgmt')]
             )
-            if moduleIds:
-                moduleIds[0].button_immediate_install()
+            if module_ids:
+                module_ids[0].button_immediate_install()

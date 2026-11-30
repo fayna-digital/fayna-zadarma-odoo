@@ -42,23 +42,23 @@ class BinotelTransfer(models.TransientModel):
 
     def catch_phone(self, key, secret, number):
         body = {'key': key, 'secret': secret}
-        HOST = 'https://api.binotel.com/api/4.0/'
-        calls = requests.post(HOST + 'stats/online-calls.json', json=body)
+        host = 'https://api.binotel.com/api/4.0/'
+        calls = requests.post(host + 'stats/online-calls.json', json=body, timeout=10)
         calls = calls.json()
-        if calls['status'] == 'success':
-            if calls['callDetails']:
-                calls_id = calls['callDetails']
-                for value in calls_id.values():
-                    if value.get('externalNumber') and value.get('generalCallID'):
-                        if value['externalNumber'] == number:
-                            print(value['generalCallID'])
-                            return value['generalCallID']
+        if calls['status'] == 'success' and calls['callDetails']:
+            calls_id = calls['callDetails']
+            for value in calls_id.values():
+                external_number = value.get('externalNumber')
+                general_call_id = value.get('generalCallID')
+                if external_number and general_call_id and external_number == number:
+                    print(general_call_id)
+                    return general_call_id
         return False
 
     def transfer_call(self, key, secret, call_id, number):
         body = {'key': key, 'secret': secret, 'generalCallID': call_id, 'externalNumber': number}
-        HOST = 'https://api.binotel.com/api/4.0/'
-        calls = requests.post(HOST + 'calls/attended-call-transfer.json', json=body)
+        host = 'https://api.binotel.com/api/4.0/'
+        calls = requests.post(host + 'calls/attended-call-transfer.json', json=body, timeout=10)
         calls = calls.json()
         if calls['status'] == 'success':
             return {

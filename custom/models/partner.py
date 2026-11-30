@@ -43,10 +43,7 @@ class Partner(models.Model):
         # BonSens
         # if key and secret and active_user.employee_id.mobile_phone and self.phone:
         if key and secret and active_user.employee_id.mobile_phone and phone_number:
-            if phone_number[0:3] == '380':
-                phone_to_dial = phone_number[2:]
-            else:
-                phone_to_dial = phone_number
+            phone_to_dial = phone_number[2:] if phone_number[0:3] == '380' else phone_number
 
             body = {
                 'key': key,
@@ -60,7 +57,9 @@ class Partner(models.Model):
 
             binotel_host = 'https://api.binotel.com/api/4.0/'
             calls = requests.post(
-                binotel_host + 'calls/internal-number-to-external-number.json', json=body
+                binotel_host + 'calls/internal-number-to-external-number.json',
+                json=body,
+                timeout=10,
             )
             calls = calls.json()
             if calls['status'] == 'success':

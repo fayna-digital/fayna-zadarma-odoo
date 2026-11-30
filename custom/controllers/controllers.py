@@ -50,10 +50,7 @@ class Binotel(http.Controller):
                     )
                 call_type = False
                 if kwargs.get('callType'):
-                    if kwargs['callType'] == '1':
-                        call_type = 'outgoing'
-                    else:
-                        call_type = 'incoming'
+                    call_type = 'outgoing' if kwargs['callType'] == '1' else 'incoming'
 
                 # BonSens
                 # stage_id = request.env['binotel.stage'].sudo().search([('name', '=', 'In Progress')])
@@ -169,7 +166,7 @@ class Binotel(http.Controller):
                         .get_param('binotel_connect.lead_type', 'lead')
                     )
 
-                    lead = request.env['crm.lead'].create(
+                    request.env['crm.lead'].create(
                         {
                             'name': _('Call with') + ' ' + chat.contact_id.name,
                             'partner_id': chat.contact_id.id,
@@ -216,8 +213,8 @@ class Binotel(http.Controller):
 
     def catch_audio(self, general_call_id, key, secret):
         body = {'key': key, 'secret': secret, 'generalCallID': general_call_id}
-        HOST = 'https://api.binotel.com/api/4.0/'
-        calls = requests.post(HOST + 'stats/call-record.json', json=body)
+        host = 'https://api.binotel.com/api/4.0/'
+        calls = requests.post(host + 'stats/call-record.json', json=body, timeout=10)
         calls = calls.json()
         if calls['status'] == 'success':
             return calls['url']

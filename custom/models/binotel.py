@@ -57,7 +57,7 @@ class BinotelIntegration(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        result = super(BinotelIntegration, self).create(vals_list)
+        result = super().create(vals_list)
         return result
 
     def compute_stage(self):
@@ -90,7 +90,9 @@ class BinotelIntegration(models.Model):
                     'generalCallID': bino.call_id,
                 }
                 binotel_host = 'https://api.binotel.com/api/4.0/'
-                calls = requests.post(binotel_host + 'stats/call-record.json', json=body)
+                calls = requests.post(
+                    binotel_host + 'stats/call-record.json', json=body, timeout=10
+                )
 
                 self.env['binotel.log'].save_to_log('outgoing', body, calls.text)
 
@@ -103,7 +105,7 @@ class BinotelIntegration(models.Model):
                 if calls['status'] == 'success':
                     bino.audio_info = calls['url']
                 if bino.audio_info:
-                    audio = requests.get(bino.audio_info)
+                    audio = requests.get(bino.audio_info, timeout=10)
                     rec = self.env['ir.attachment'].search(
                         [('name', '=', f'record {bino.call_start_date}.mp3')]
                     )
@@ -222,37 +224,46 @@ class BinotelIntegration(models.Model):
             self.env['ir.config_parameter'].sudo().get_param('binotel_connect.time_to_delete')
         )
         for rec in self.env['binotel.integration'].search([('stage', 'in', ['done', 'cancel'])]):
-            if auto_archive_calls and time_to_archive:
-                if rec.create_date < datetime.now() - timedelta(weeks=int(time_to_archive)):
-                    rec.active = False
-            if auto_delete_calls and time_to_delete:
-                if rec.create_date < datetime.now() - timedelta(weeks=int(time_to_delete)):
-                    if rec.stage == 'done':
-                        content = self.env['ir.attachment'].search(
-                            [
-                                ('binotel_phone', '=', rec.contact_id.phone),
-                                ('res_id', '=', rec.id),
-                                ('res_model', '=', rec._name),
-                            ]
-                        )
-                        if content:
-                            for audio in content:
-                                audio.unlink()
-                    rec.unlink()
+            if (
+                auto_archive_calls
+                and time_to_archive
+                and rec.create_date < datetime.now() - timedelta(weeks=int(time_to_archive))
+            ):
+                rec.active = False
+            if (
+                auto_delete_calls
+                and time_to_delete
+                and rec.create_date < datetime.now() - timedelta(weeks=int(time_to_delete))
+            ):
+                if rec.stage == 'done':
+                    content = self.env['ir.attachment'].search(
+                        [
+                            ('binotel_phone', '=', rec.contact_id.phone),
+                            ('res_id', '=', rec.id),
+                            ('res_model', '=', rec._name),
+                        ]
+                    )
+                    if content:
+                        for audio in content:
+                            audio.unlink()
+                rec.unlink()
         for rec in self.env['binotel.integration'].search(
             [('stage', 'in', ['done', 'cancel']), ('active', '=', False)]
         ):
-            if auto_delete_calls and time_to_delete:
-                if rec.create_date < datetime.now() - timedelta(weeks=int(time_to_delete)):
-                    if rec.stage == 'done':
-                        content = self.env['ir.attachment'].search(
-                            [
-                                ('binotel_phone', '=', rec.contact_id.phone),
-                                ('res_id', '=', rec.id),
-                                ('res_model', '=', rec._name),
-                            ]
-                        )
-                        if content:
-                            for audio in content:
-                                audio.unlink()
-                    rec.unlink()
+            if (
+                auto_delete_calls
+                and time_to_delete
+                and rec.create_date < datetime.now() - timedelta(weeks=int(time_to_delete))
+            ):
+                if rec.stage == 'done':
+                    content = self.env['ir.attachment'].search(
+                        [
+                            ('binotel_phone', '=', rec.contact_id.phone),
+                            ('res_id', '=', rec.id),
+                            ('res_model', '=', rec._name),
+                        ]
+                    )
+                    if content:
+                        for audio in content:
+                            audio.unlink()
+                rec.unlink()
