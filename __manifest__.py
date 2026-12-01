@@ -37,7 +37,6 @@ Fayna Zadarma Telephony
         'security/ir.model.access.csv',
         'data/ir_cron.xml',
         'views/zadarma_views.xml',
-        'views/sms_stats_views.xml',
         'views/res_company_views.xml',
         'views/res_users_views.xml',
         'views/partner_lead_views.xml',
